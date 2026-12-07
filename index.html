@@ -2297,7 +2297,8 @@ function drawBuildings(camX){
 
 function drawWarns(camX){
   for (const w of G.warns){
-    const x = w.x - camX, k = w.t/w.dur;
+    if (w.t < 0) continue;
+    const x = w.x - camX, k = Math.max(0, w.t/w.dur);
     ctx.save(); ctx.globalAlpha = 0.35 + 0.35*Math.abs(Math.sin(w.t*14));
     ctx.fillStyle = '#ff3a2a'; ctx.beginPath(); ctx.ellipse(x, GROUND+8, w.r, w.r*0.22, 0, 0, Math.PI*2); ctx.fill();
     ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffdad0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, GROUND+8, w.r*k, w.r*0.22*k, 0, 0, Math.PI*2); ctx.stroke();
