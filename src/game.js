@@ -45,10 +45,10 @@ const ENEMIES = {
   rat:      { name:'들쥐 도둑',   art:'rat',      hp:100,  atk:16, range:30,  speed:70, rate:0.9, scale:0.85, reward:9,   ad:0.3 },
   magpie:   { name:'까치 졸개',   art:'magpie',   hp:68,   atk:12, range:170, speed:55, rate:1.7, scale:0.9,  reward:9,   ad:0.4, proj:'acorn' },
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
-  mole:     { name:'두더지 장군 굴파', art:'mole', hp:1900, atk:36, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
-  crow:     { name:'깍대장',      art:'crow',     hp:2700, atk:28, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
-  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1950, atk:34, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
-  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2700, atk:26, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
+  mole:     { name:'두더지 장군 굴파', art:'mole', hp:1500, atk:30, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
+  crow:     { name:'깍대장',      art:'crow',     hp:2150, atk:24, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
+  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1550, atk:29, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
+  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2150, atk:22, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
   weedking: { name:'잡초대왕',    art:'weedking', hp:3200, atk:32, range:90, speed:14, rate:1.7, scale:1.0,  reward:300, ad:0.6, splash:70, boss:true },
 };
 const SC = 1.32;
@@ -700,7 +700,7 @@ function bossAI(u, dt){
       if (u.digT >= 1.4){
         u.digging = false; u.hidden = false; G.shake = 9;
         fx({ type:'dirt', x:u.x, y:GROUND, dur:0.8 });
-        for (const f of alliesAndHero()) if (Math.abs(f.x - u.x) < 85) damage(f, 55*m);
+        for (const f of alliesAndHero()) if (Math.abs(f.x - u.x) < 85) damage(f, 46*m);
         text(u.x, GROUND - 150, '땅굴 습격!', '#ffcf6a', 22);
         u.bt = 9;
         // 튀어나온 직후 2초 기절: 받는 피해 +50% — 공략 타이밍
@@ -726,7 +726,7 @@ function bossAI(u, dt){
       u.bt = 8;
       const front = alliesAndHero().reduce((mx, a) => Math.max(mx, a.x), G.barn.x + 150);
       const tx = clamp(front, G.barn.x + 120, u.x - 20);
-      G.warns.push({ x:tx, r:85, t:0, dur:1.2, dmg:55*m });
+      G.warns.push({ x:tx, r:85, t:0, dur:1.2, dmg:46*m });
       text(u.x, GROUND - 170, '호박 내려찍기!', '#ffb070', 22);
     }
   } else if (u.boss === 'bwonion'){
@@ -734,7 +734,7 @@ function bossAI(u, dt){
       u.bt = 9;
       const tgs = alliesAndHero().slice().sort(() => Math.random() - 0.5).slice(0, 3);
       if (!tgs.length) tgs.push(G.hero);
-      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:55, t:-rand(0,0.4), dur:1.2, dmg:42*m });
+      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:55, t:-rand(0,0.4), dur:1.2, dmg:35*m });
       text(u.x, GROUND - 170, '눈물 소나기!', '#c8a8ff', 22);
     }
     if (!u.summoned && u.hp < u.maxHp*0.5){
@@ -748,7 +748,7 @@ function bossAI(u, dt){
       u.bt = 8.5;
       const tg = G.hero.dead > 0 ? (G.allies[0] || G.hero) : G.hero;
       const tx = clamp(tg.x, G.barn.x + 120, G.nest.x - 100);
-      G.warns.push({ x:tx, r:65, t:0, dur:1.2, dmg:60*m });
+      G.warns.push({ x:tx, r:65, t:0, dur:1.2, dmg:50*m });
       text(u.x, GROUND - 190, '가시뿌리!', '#ff8a7a', 22);
     }
     if (!u.summoned && u.hp < u.maxHp*0.5){
