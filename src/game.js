@@ -890,7 +890,7 @@ function endBattle(win){
     $('resTitle').textContent = win ? '텃밭을 지켰어요!' : '헛간이 무너졌어요…';
     $('resStars').innerHTML = [0,1,2].map(i => `<i class="${i<stars?'on':''}" style="animation-delay:${0.2+i*0.25}s">★</i>`).join('');
     const t = Math.floor(G.time);
-    const rr = G.rare.shiny + G.rare.legend ? ` · ★레어 ${G.rare.shiny} ◆유니크 ${G.rare.legend}` : '';
+    const rr = G.rare.shiny + G.rare.legend ? `<br>★레어 ${G.rare.shiny} · ◆유니크 ${G.rare.legend}` : '';
     const dropHtml = drop ? `<div class="drop"><canvas id="dropIco" width="72" height="72"></canvas><div><b>장비 획득!</b><br>${EQ_SETS[drop.set].items[drop.slot]}<br><small>${EQ_DESC[drop.slot](EQ_SETS[drop.set].val[drop.slot])}</small></div></div>`
       : eqSet ? `<div class="drop"><div><b>${EQ_SETS[eqSet].name} 세트를 모두 모았어요!</b></div></div>` : '';
     $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small><br>${seeds ? `<span class="seedico"></span> 씨앗 +1 (★★★ 첫 달성)` : stars ? `<small>★★★를 처음 받으면 씨앗 +1</small>` : ''}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}${dropHtml}`;
