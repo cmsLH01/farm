@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>보리의 텃밭 대작전</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jua@5/index.css">
+<style>
+:root{ --ol:#4a3020; --wood:#8a5a36; --wood2:#6e4426; --cream:#fff6e0; --paper:#fdf3dc; --ink:#4a3020; --leaf:#7cc95a; --sun:#ffc93c; --red:#e8664a; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:#3a2818 radial-gradient(circle at 50% 0,#5a3e26,#2e1e12);color:var(--ink);
+  font-family:"Galmuri11","Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+#wrap{width:100%;max-width:1000px;padding:10px}
+#stage{position:relative;border-radius:0;overflow:hidden;border:6px solid var(--ol);box-shadow:0 6px 0 #1e120a, 0 12px 30px rgba(0,0,0,.4)}
+canvas#cv{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated}
+canvas{image-rendering:pixelated}
+button{font:inherit;cursor:pointer;border:4px solid var(--ol);border-radius:0;background:var(--cream);color:var(--ink);box-shadow:inset -4px -4px 0 rgba(0,0,0,.15), inset 4px 4px 0 rgba(255,255,255,.6), 0 4px 0 var(--ol);transition:transform .06s, box-shadow .06s}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:inset 4px 4px 0 rgba(0,0,0,.15), 0 0 0 var(--ol)}
+button:disabled{cursor:not-allowed}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}
+.ov.on{display:flex}
+.paper{background:var(--paper);border:4px solid var(--ol);border-radius:0;box-shadow:inset 0 0 0 4px #f4dca8, 0 6px 0 var(--ol);padding:18px 22px;max-height:100%;overflow:auto}
+#muteBtn{position:absolute;left:12px;top:128px;z-index:7;width:40px;height:40px;padding:0;font-size:18px;border-radius:0;box-shadow:0 3px 0 var(--ol)}
+/* 제목 */
+#title{flex-direction:column;gap:14px;background:linear-gradient(rgba(255,255,255,0),rgba(255,240,200,.15))}
+.logo{text-align:center;line-height:1;transform:rotate(-2deg)}
+.logo .s{display:inline-block;font-size:20px;color:#fff;background:var(--red);border:4px solid var(--ol);border-radius:0;padding:4px 16px;box-shadow:0 3px 0 var(--ol);margin-bottom:8px}
+.logo h1{margin:0;font-size:60px;font-weight:700;color:#ffd24a;-webkit-text-stroke:3px var(--ol);paint-order:stroke fill;text-shadow:0 6px 0 var(--ol);letter-spacing:1px}
+.logo h1 b{font-weight:400;color:#9be06a}
+.tbtns{display:flex;gap:10px}
+.tbtns button{font-size:22px;padding:10px 26px}
+.tbtns .main{background:#9be06a}
+/* 지도 */
+#map{align-items:flex-start;padding-top:18px}
+#map .paper{width:100%;max-width:820px}
+.maphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.maphead h2{margin:0;font-weight:400;font-size:26px}
+.seedbox{display:flex;align-items:center;gap:6px;font-size:20px;background:#fff;border:4px solid var(--ol);border-radius:0;padding:2px 12px}
+.seedico{display:inline-block;width:16px;height:20px;background:radial-gradient(circle at 40% 35%,#d8a060,#8a5a2a);border:2.5px solid var(--ol);border-radius:2px;vertical-align:-3px;margin-right:3px}
+.sunico{display:inline-block;width:14px;height:14px;border-radius:0;background:#ffc93c;border:2.5px solid var(--ol);vertical-align:-2px;margin-right:3px}
+.chapter{margin:10px 0}
+.chname{font-size:18px;margin-bottom:6px;color:#8a5a36}
+.nodes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.node{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px 8px 50px;min-height:64px;text-align:left;background:#fff}
+.node .num{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:0;background:#9be06a;border:3px solid var(--ol);display:flex;align-items:center;justify-content:center;font-size:18px}
+.node.boss .num{background:#ff8a6a}
+.node .nt{font-size:17px}
+.node .stars i{font-style:normal;color:#e6d6b8;font-size:16px;-webkit-text-stroke:1px var(--ol)}
+.node .stars i.on{color:#ffc93c}
+.node .bosstag{position:absolute;right:8px;top:6px;font-size:11px;background:var(--red);color:#fff;border-radius:0;padding:1px 6px;border:2px solid var(--ol)}
+.node.locked{background:#e8dcc4;opacity:.75}
+.node.locked .num{background:#c8b8a0}
+.node.next{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 4px 0 var(--ol),0 0 0 5px rgba(255,210,74,.7)}}
+.mapbtns{display:flex;gap:10px;margin-top:12px;justify-content:flex-end}
+.mapbtns button{padding:8px 18px;font-size:18px}
+#btnShop{background:#ffd24a}
+/* 상점 */
+#shop .paper{width:100%;max-width:900px;padding:14px 16px}
+#shopList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.upg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:4px solid var(--ol);border-radius:0;padding:8px}
+.upg canvas{flex:0 0 auto;border-radius:0;border:3px solid var(--ol)}
+.uinfo{flex:1;display:flex;flex-direction:column;gap:2px}
+.uinfo b{font-weight:400;font-size:16px}
+.uinfo span{font-size:13px;color:#8a6a4a}
+.pips{display:flex;gap:3px}
+.pips i{width:14px;height:8px;border-radius:0;background:#e8dcc4;border:2px solid var(--ol)}
+.pips i.on{background:#9be06a}
+.buy{padding:4px 8px;font-size:15px;background:#ffd24a;min-width:62px}
+.buy:disabled{background:#e8dcc4;opacity:.7}
+/* 대화 */
+#talkBox{position:absolute;left:12px;right:12px;bottom:12px;display:none;z-index:6;cursor:pointer}
+#talkBox.on{display:block}
+#talkTitle{position:absolute;left:50%;transform:translateX(-50%);top:-370px;font-size:20px;background:rgba(74,48,32,.8);color:var(--cream);padding:4px 16px;border-radius:999px;white-space:nowrap}
+.tb{position:relative;background:var(--paper);border:4px solid var(--ol);border-radius:0;box-shadow:inset 0 0 0 4px #f4dca8;padding:18px 22px 16px;box-shadow:0 5px 0 var(--ol);min-height:96px}
+#talkName{position:absolute;top:-20px;left:22px;font-size:18px;padding:2px 16px;border:4px solid var(--ol);border-radius:0;background:#ffd24a}
+#talkText{font-size:20px;line-height:1.5;white-space:pre-wrap}
+#talkText.narr{color:#7a5a3a;font-style:normal}
+.tb .more{position:absolute;right:18px;bottom:8px;font-size:16px;animation:bob 0.8s infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+#talkSkip{position:absolute;right:12px;top:-50px;font-size:14px;padding:4px 12px;background:#fff}
+/* 결과 */
+#result .paper{text-align:center;min-width:340px}
+#resTitle{font-size:30px;margin:4px 0}
+#resStars{font-size:56px;letter-spacing:6px}
+#resStars i{font-style:normal;color:#e6d6b8;-webkit-text-stroke:3px var(--ol);display:inline-block}
+#resStars i.on{color:#ffc93c;animation:pop .5s both}
+@keyframes pop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+#resInfo{font-size:17px;color:#7a5a3a;margin:6px 0 12px;line-height:1.6}
+.rbtns{display:flex;gap:10px;justify-content:center}
+.rbtns button{padding:8px 18px;font-size:18px}
+#resNext,#resRetry{background:#9be06a}
+#ending{align-items:flex-start;padding-top:40px}
+.endcard{text-align:center}
+.endcard p{display:inline-block;font-size:19px;color:var(--ink);background:var(--paper);border:3px solid var(--ol);border-radius:18px;padding:8px 18px;margin:10px 0 12px;line-height:1.5;box-shadow:0 3px 0 var(--ol)}
+.endcard button{display:block;margin:0 auto;font-size:20px;padding:8px 22px;background:#9be06a}
+.card.ready{box-shadow:0 4px 0 var(--ol),0 0 0 3px #ffe27a inset}
+.card.ready canvas{animation:wig 1.6s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:rotate(0)}10%{transform:rotate(-6deg)}20%{transform:rotate(6deg)}30%{transform:rotate(0)}}
+/* 일시정지 */
+#pause{background:rgba(40,25,12,.55)}
+#pause .paper{text-align:center}
+#pause h2{margin:0 0 12px;font-weight:400;font-size:28px}
+/* 전투 HUD */
+#hud{display:none;margin-top:10px;flex-direction:column;gap:8px}
+#hud.on{display:flex}
+.row{display:flex;gap:8px;align-items:stretch}
+.mv{width:70px;font-size:28px;background:#ffd24a}
+#cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#skills{flex:1}
+.card{position:relative;overflow:hidden;padding:6px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;min-height:104px}
+.card canvas{border-radius:0;border:3px solid var(--ol)}
+.cinfo{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.cname{font-size:13px;white-space:nowrap}
+.ccost{font-size:15px;color:#b06a10}
+.ckey{position:absolute;left:7px;top:4px;font-size:12px;opacity:.5}
+.card .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(74,48,32,.5);pointer-events:none}
+.card.poor{filter:grayscale(.85) brightness(.9)}
+.card.locked{background:#e8dcc4;justify-content:center}
+.card .lock{font-size:22px;opacity:.6}
+#skills{display:flex;gap:8px}
+.sk{position:relative;overflow:hidden;flex:1;display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:16px;background:#fff;min-height:52px}
+.sk .sic{flex:0 0 auto;width:40px;height:40px}
+.sk small{display:block;font-size:12px;color:#8a6a4a}
+.sk .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(74,48,32,.5);pointer-events:none}
+.sk.poor{filter:grayscale(.85) brightness(.9)}
+.sk.mini{flex:0 0 auto;justify-content:center;min-width:56px;font-size:18px}
+.sk.mini.on{background:#ffd24a}
+.help{color:#e8d4b0;font-size:13px;text-align:center;opacity:.8;margin-top:2px}
+html.portrait #wrap{padding:6px}
+html.portrait #title.ov{padding-top:calc((100vw - 24px)*1.183*0.45)}
+html.portrait #ending.ov{padding-top:calc((100vw - 24px)*1.183*0.12)}
+html.portrait #muteBtn{top:calc((100vw - 24px)*1.183 - 46px) !important}
+html.portrait #cards{grid-template-columns:repeat(3,1fr);gap:6px}
+html.portrait .card{min-height:84px;padding:4px}
+html.portrait #ctrl{gap:6px}
+html.portrait .mv{width:56px;flex:0 0 56px;font-size:26px;min-height:64px;padding:0}
+html.portrait #skills{min-width:0;gap:5px}
+html.portrait .sk{min-width:0;padding:2px}
+html.portrait .sk.mini{min-width:0;flex:0 0 38px;font-size:14px}
+html.portrait .sk{min-height:64px}
+html.portrait .sk .sic{width:40px;height:40px}
+@media (max-width:700px){
+  #wrap{padding:6px}
+  .logo h1{font-size:44px} #cards{grid-template-columns:repeat(3,1fr)} .nodes{grid-template-columns:1fr} #shopList{grid-template-columns:1fr}
+  .ov{position:fixed;inset:0;background:rgba(40,25,12,.6);overflow:auto;align-items:flex-start;padding:12px}
+  #title.ov{background:transparent;justify-content:flex-start;align-items:center;padding-top:calc((100vw - 20px)*0.5 + 40px)}
+  #ending.ov{background:transparent;padding-top:calc((100vw - 20px)*0.5 + 30px)}
+  #map.ov,#shop.ov{padding-top:12px}
+  #result.ov,#pause.ov{align-items:center}
+  #talkBox{position:relative;left:auto;right:auto;bottom:auto;margin:22px 8px 8px}
+  #talkBox .tb{min-height:120px}
+  #talkSkip{top:-34px;right:4px}
+  #talkText{font-size:17px}
+  #talkTitle{display:none}
+  #muteBtn{top:calc((100vw - 20px)*0.5 - 38px);left:8px;width:30px;height:30px;font-size:14px;box-shadow:0 2px 0 var(--ol)}
+  .sk{justify-content:center;padding:4px}
+  .sk > span:not(.sic){display:none}
+  .card{min-height:92px}
+  .mv{width:50px}
+  .help{display:none}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <button id="muteBtn" title="소리">🔊</button>
+
+    <div class="ov" id="title">
+      <div class="logo"><span class="s">농장 소년 보리의</span><h1>텃밭 <b>대작전</b></h1></div>
+      <div class="tbtns"><button class="main" id="btnContinue">이어하기</button><button id="btnNew">이야기 시작</button></div>
+    </div>
+
+    <div class="ov" id="map">
+      <div class="paper">
+        <div class="maphead"><h2>🗺️ 햇살마을 지도</h2><div class="seedbox"><span class="seedico"></span><span id="seedCount">0</span></div></div>
+        <div id="chapters"></div>
+        <div class="mapbtns"><button id="btnShop">🌱 씨앗 상점</button><button id="btnTitle">처음 화면</button></div>
+      </div>
+    </div>
+
+    <div class="ov" id="shop">
+      <div class="paper">
+        <div class="maphead"><h2>🌱 씨앗 상점 · 친구들 키우기</h2><div class="seedbox"><span class="seedico"></span><span id="shopSeeds">0</span></div></div>
+        <div id="shopList"></div>
+        <div class="mapbtns"><button id="shopBack">지도로</button></div>
+      </div>
+    </div>
+
+    <div id="talkBox">
+      <div id="talkTitle"></div>
+      <button id="talkSkip">건너뛰기 ▶▶</button>
+      <div class="tb"><div id="talkName"></div><div id="talkText"></div><span class="more">▼</span></div>
+    </div>
+
+    <div class="ov" id="result">
+      <div class="paper">
+        <div id="resTitle"></div>
+        <div id="resStars"></div>
+        <div id="resInfo"></div>
+        <div class="rbtns"><button id="resNext">계속 ▶</button><button id="resRetry">다시 도전</button><button id="resMap">지도로</button></div>
+      </div>
+    </div>
+
+    <div class="ov" id="ending">
+      <div class="endcard">
+        <div class="logo"><span class="s">THE END</span><h1>텃밭 <b>대작전</b></h1></div>
+        <p>할머니도, 밭도, 잡초대왕의 마음도 지켜냈어요.<br>끝까지 함께해 줘서 고마워요!</p>
+        <button id="endBtn">지도로 돌아가기</button>
+      </div>
+    </div>
+
+    <div class="ov" id="pause">
+      <div class="paper">
+        <h2>잠깐 쉬어요</h2>
+        <div class="rbtns"><button id="pResume" style="background:#9be06a">계속하기</button><button id="pRetry">다시 하기</button><button id="pMap">지도로</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div id="cards"></div>
+    <div class="row" id="ctrl">
+      <button class="mv" id="mvL" aria-label="왼쪽">◀</button>
+      <div id="skills">
+        <button class="sk" id="sk_water"><span class="sic"></span><span>물뿌리개<small>Q · 주변 회복</small></span><div class="cd"></div></button>
+        <button class="sk" id="sk_compost"><span class="sic"></span><span>퇴비 폭탄<small>W · 앞쪽 광역</small></span><div class="cd"></div></button>
+        <button class="sk" id="sk_sun"><span class="sic"></span><span>햇빛 강화<small id="sunInfo">E</small></span></button>
+        <button class="sk mini" id="sk_speed" title="2배속">▶▶</button>
+        <button class="sk mini" id="sk_pause" title="일시정지">Ⅱ</button>
+      </div>
+      <button class="mv" id="mvR" aria-label="오른쪽">▶</button>
+    </div>
+    <div class="help">◀ ▶ / A D 이동 · 1~6 소환 · Q W E 스킬 · P 일시정지</div>
+  </div>
+</div>
+<script>/*__AUDIO__*/</script>
+<script>/*__ART__*/</script>
+<script>/*__BG__*/</script>
+<script>/*__STORY__*/</script>
+<script>/*__GAME__*/</script>
+</body>
+</html>
