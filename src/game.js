@@ -317,7 +317,8 @@ function buildCards(){
       b.appendChild(info);
       const ky = document.createElement('span'); ky.className = 'ckey'; ky.textContent = i+1; b.appendChild(ky);
       const cdv = document.createElement('div'); cdv.className = 'cd'; b.appendChild(cdv);
-      b.onclick = () => spawnAlly(k);
+      b.onclick = () => { if (lpBlock()) return; spawnAlly(k); };
+      attachTip(b, () => unitTip(k));
     } else {
       b.innerHTML = '<span class="lock">🔒</span>';
       b.disabled = true;
@@ -502,18 +503,20 @@ function useWater(){
   for (const a of G.allies) if (Math.abs(a.x - h.x) <= HERO_BASE.aura){ a.hp = Math.min(a.maxHp, a.hp + a.maxHp*waterHeal()); fx({ type:'heal', x:a.x, y:a.y, dur:0.9 }); }
   h.hp = Math.min(h.maxHp, h.hp + h.maxHp*0.2); fx({ type:'heal', x:h.x, y:h.y, dur:0.9 });
   fx({ type:'rain', x:h.x, dur:1.0 }); SFX.play('heal');
+  text(h.x, GROUND - 130, '물뿌리개! 회복', '#9ef07a', 22);
 }
 function useCompost(){
   if (!G || G.state !== 'play' || G.skill.compost > 0 || G.hero.dead > 0) return;
   G.skill.compost = compostCd();
   const h = G.hero, tx = h.x + 160*h.face;
+  text(h.x + 60*h.face, GROUND - 130, '퇴비 폭탄!', '#e8b070', 22);
   G.projs.push({ kind:'bomb', sx:h.x, sy:h.y - 50, tx, ty:GROUND, t:0, dur:0.55, target:{ x:tx, y:GROUND, dummy:true, hp:1 }, fixed:true, dmg:compostDmg(), splash:0, side:1, bomb:true });
 }
 function upgradeSun(){
   if (!G || G.state !== 'play' || G.sunLv >= SUN_UP_COST.length) return;
   const c = SUN_UP_COST[G.sunLv]; if (G.sun < c) return;
   G.sun -= c; G.sunLv++; SFX.play('up');
-  text(G.hero.x, GROUND - 120, '햇빛 Lv.' + (G.sunLv+1) + '!', '#ffe066', 22);
+  text(G.hero.x, GROUND - 130, `햇빛 강화! 충전 +3/초`, '#ffe066', 22);
 }
 
 function update(dt){
@@ -1113,6 +1116,42 @@ function updateUI(){
   $('sk_compost').classList.toggle('poor', G.hero.dead > 0);
 }
 
+// ---------- 꾹 누르면 설명 (PC는 마우스 올리기) ----------
+const tipEl = document.createElement('div'); tipEl.id = 'tip'; document.body.appendChild(tipEl);
+let lpUntil = 0;
+const lpBlock = () => performance.now() < lpUntil;
+function showTip(el, html){
+  tipEl.innerHTML = html; tipEl.classList.add('on');
+  const r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  let x = r.left + r.width/2 - tw/2; x = Math.max(6, Math.min(window.innerWidth - tw - 6, x));
+  let y = r.top - th - 10; if (y < 6) y = r.bottom + 10;
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+}
+function hideTip(){ tipEl.classList.remove('on'); }
+function attachTip(el, fn){
+  let timer = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    timer = setTimeout(() => { showTip(el, fn()); lpUntil = performance.now() + 100000; }, 380);
+  });
+  const end = () => { clearTimeout(timer); timer = null; if (tipEl.classList.contains('on') && lpUntil > performance.now()){ hideTip(); lpUntil = performance.now() + 350; } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('mouseenter', () => showTip(el, fn()));
+  el.addEventListener('mouseleave', hideTip);
+}
+const pct = v => Math.round(v*100);
+attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들 체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
+attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져 범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
+attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +3/초, 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
+attachTip($('sk_speed'), () => `<b>▶▶ 2배속</b>게임 속도를 두 배로 빠르게<small>한 번 더 누르면 원래대로</small>`);
+attachTip($('sk_pause'), () => `<b>Ⅱ 일시정지</b>잠깐 멈추고 메뉴 열기<small>단축키 P</small>`);
+function unitTip(k){
+  const d = UNITS[k], st = unitStats(k);
+  const role = d.proj ? (d.splash ? '원거리 · 범위 공격' : '원거리 공격') : (d.splash ? '근거리 · 범위 공격' : '근거리 공격');
+  return `<b>${d.name}</b>${d.desc}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em> · ${role}<small>햇빛 ${d.cost} · 다시 부르기 ${d.cd}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5) · ◆유니크 1.5% (×2.2)</small>`;
+}
+
 // ---------- 입력 ----------
 document.addEventListener('pointerdown', () => { SFX.resume(); if (mode==='battle' && G) SFX.music(G.boss ? 'boss' : 'battle'); else SFX.music('field'); }, { capture:true });
 document.addEventListener('keydown', () => SFX.resume(), { capture:true });
@@ -1151,9 +1190,9 @@ function holdBtn(id, dir){
   ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => keys[dir] = false));
 }
 holdBtn('mvL','left'); holdBtn('mvR','right');
-$('sk_water').onclick = useWater; $('sk_compost').onclick = useCompost; $('sk_sun').onclick = upgradeSun;
-$('sk_speed').onclick = () => { speed = speed === 1 ? 2 : 1; $('sk_speed').classList.toggle('on', speed > 1); };
-$('sk_pause').onclick = togglePause;
+$('sk_water').onclick = () => { if (!lpBlock()) useWater(); }; $('sk_compost').onclick = () => { if (!lpBlock()) useCompost(); }; $('sk_sun').onclick = () => { if (!lpBlock()) upgradeSun(); };
+$('sk_speed').onclick = () => { if (lpBlock()) return; speed = speed === 1 ? 2 : 1; $('sk_speed').classList.toggle('on', speed > 1); };
+$('sk_pause').onclick = () => { if (!lpBlock()) togglePause(); };
 function togglePause(){
   if (!G) return;
   if (G.state === 'play'){ G.state = 'pause'; show('pause', true); }
