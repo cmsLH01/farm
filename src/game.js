@@ -32,8 +32,8 @@ const UNITS = {
 const UNIT_ORDER = ['sprout','carrot','potato','corn','onion','pumpkin'];
 // 희귀 변종: 소환할 때 확률로 등장
 const VARIANTS = {
-  shiny:  { name:'반짝', icon:'✨', mul:1.5, chance:0.08,  col:'#ffe066' },
-  legend: { name:'전설', icon:'🌈', mul:2.2, chance:0.015, col:'#e0b0ff' },
+  shiny:  { name:'레어',   icon:'★', mul:1.5, chance:0.08,  col:'#ffe066', bg:'#8a5a10' },
+  legend: { name:'유니크', icon:'◆', mul:2.2, chance:0.015, col:'#f0c8ff', bg:'#5a2a8a' },
 };
 const UNLOCK_AT = { sprout:0, carrot:1, potato:3, corn:4, onion:5, pumpkin:7 };
 const ENEMIES = {
@@ -290,7 +290,7 @@ function startBattle(si){
     barn:{ isBuilding:true, x:80, y:GROUND-40, hp:1000, maxHp:1000, flash:0 },
     nest:{ isBuilding:true, x:WORLD-90, y:GROUND-40, hp:st.nestHp, maxHp:st.nestHp, flash:0 },
     cds:{}, skill:{ water:0, compost:0 }, spawnT:2.5, rage:false, camX:0, shake:0, kills:0,
-    boss:null, bossSpawned:false, bossDead:false, state:'play', lostUnits:0, rare:{ shiny:0, legend:0 },
+    boss:null, bossSpawned:false, bossDead:false, state:'play', lostUnits:0, rare:{ shiny:0, legend:0 }, notices:[],
   };
   UNIT_ORDER.forEach(k => G.cds[k] = 0);
   G.banner = { text: `${si+1}. ${st.title}`, sub: CHAPTERS[st.ch].name, t:0, dur:2.2 };
@@ -347,7 +347,7 @@ function spawnAlly(k){
     const v = VARIANTS[vk];
     u.var = vk; u.hp *= v.mul; u.maxHp *= v.mul; u.atk *= v.mul;
     G.rare[vk]++;
-    text(u.x + 20, GROUND - 120, `${v.icon} ${v.name} ${d.name}! 힘 ×${v.mul}`, v.col, vk === 'legend' ? 24 : 20);
+    G.notices.push({ vk, text:`${v.name} ${d.name} 등장!`, sub:`힘 ×${v.mul}`, t:0, dur: vk === 'legend' ? 2.2 : 1.8 });
     SFX.play(vk === 'legend' ? 'win' : 'up');
     if (vk === 'legend') G.shake = 6;
   }
@@ -599,6 +599,7 @@ function update(dt){
   G.barn.flash -= dt; G.nest.flash -= dt;
   G.shake = Math.max(0, G.shake - dt*30);
   if (G.banner){ G.banner.t += dt; if (G.banner.t > G.banner.dur) G.banner = null; }
+  if (G.notices.length){ const n = G.notices[0]; n.t += dt; if (n.t > n.dur) G.notices.shift(); }
 
   const target = h.dead > 0 ? 0 : clamp(h.x - W*0.36, 0, WORLD - W);
   G.camX += (target - G.camX) * Math.min(1, dt*5);
@@ -622,7 +623,7 @@ function endBattle(win){
     $('resTitle').textContent = win ? '텃밭을 지켰어요!' : '헛간이 무너졌어요…';
     $('resStars').innerHTML = [0,1,2].map(i => `<i class="${i<stars?'on':''}" style="animation-delay:${0.2+i*0.25}s">★</i>`).join('');
     const t = Math.floor(G.time);
-    const rr = G.rare.shiny + G.rare.legend ? ` · ✨반짝 ${G.rare.shiny} 🌈전설 ${G.rare.legend}` : '';
+    const rr = G.rare.shiny + G.rare.legend ? ` · ★레어 ${G.rare.shiny} ◆유니크 ${G.rare.legend}` : '';
     $('resInfo').innerHTML = `걸린 시간 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} (★ 목표 ${Math.floor(par/60)}:${String(par%60).padStart(2,'0')}) · 물리친 해충 ${G.kills}마리${rr}<br><span class="seedico"></span> 씨앗 +${seeds}`;
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
@@ -948,6 +949,7 @@ function drawHUD(){
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e0'; ctx.font = `14px ${FONT}`; ctx.fillText(`보리 회복 중… ${Math.ceil(h.dead)}초`, W/2, by + 70);
   }
   if (G.banner) drawBanner(G.banner);
+  if (G.notices.length) drawNotice(G.notices[0]);
   if (G.si === 0 && G.time < 40) drawTutorial();
   if (speed > 1){ ctx.textAlign='left'; ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffe066'; ctx.fillText('▶▶ 2배속', 12, PORTRAIT ? 206 : 136); }
 }
@@ -966,6 +968,33 @@ function drawTutorial(){
   ctx.fillStyle = ART.OL; ctx.textAlign = 'center'; ctx.fillText(msg, bx + w/2, by + 25 + bob*0.3);
   ctx.fillStyle = '#ffd24a';
   ctx.beginPath(); ctx.moveTo(ax - 12, ay - 46 + bob); ctx.lineTo(ax + 12, ay - 46 + bob); ctx.lineTo(ax, ay - 28 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+// 레어/유니크 등장 알림: 좌우로 펼쳐졌다가 접히며 사라짐
+function drawNotice(n){
+  const v = VARIANTS[n.vk], k = n.t / n.dur;
+  const OPEN = 0.16, CLOSE = 0.82;
+  let sx;
+  if (k < OPEN){ const e = k/OPEN; sx = e < 0.75 ? (e/0.75)*1.08 : 1.08 - (e-0.75)/0.25*0.08; }
+  else if (k > CLOSE){ const e = (k-CLOSE)/(1-CLOSE); sx = 1 - e*e; }
+  else sx = 1;
+  if (sx <= 0.01) return;
+  const y = PORTRAIT ? 240 : 140, hw = Math.min(210, W/2 - 20), hh = 26;
+  ctx.save(); ctx.translate(W/2, y); ctx.scale(sx, 1);
+  // 리본 띠
+  ctx.fillStyle = '#2a1c14'; ctx.fillRect(-hw-4, -hh-4, hw*2+8, hh*2+8);
+  ctx.fillStyle = v.bg; ctx.fillRect(-hw, -hh, hw*2, hh*2);
+  ctx.fillStyle = v.col; ctx.fillRect(-hw, -hh, hw*2, 4); ctx.fillRect(-hw, hh-4, hw*2, 4);
+  ctx.fillStyle = '#2a1c14'; for (const sgn of [-1,1]){ ctx.fillRect(sgn*(hw+4) - (sgn>0?0:12), -hh+6, 12, 6); ctx.fillRect(sgn*(hw+4) - (sgn>0?0:12), hh-12, 12, 6); }
+  // 반짝임
+  const tw = Math.floor(T*10) % 2;
+  ctx.fillStyle = v.col;
+  for (const px of [-hw+16, hw-22]){ ctx.fillRect(px, -6 + tw*2, 6, 12); ctx.fillRect(px-3, -3 + tw*2, 12, 6); }
+  if (sx > 0.6){
+    ctx.textAlign = 'center';
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = v.col; ctx.fillText(`${v.icon} ${n.vk === 'legend' ? 'UNIQUE' : 'RARE'} ${v.icon}`, 0, -6);
+    ctx.font = `17px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`${n.text}  ${n.sub}`, 0, 15);
+  }
   ctx.restore();
 }
 function drawBanner(b){
