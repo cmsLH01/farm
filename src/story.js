@@ -49,9 +49,9 @@ function mk(si, o){
   return Object.assign({
     ch: si < 10 ? 0 : 1,
     time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : 'night',
-    nestHp: 600 + si*110,
-    mult: 1 + si*0.035,
-    iv: [Math.max(2.4, 3.4 - si*0.05), Math.max(1.3, 2.2 - si*0.045)],
+    nestHp: 600 + si*80,
+    mult: 1 + si*0.017,
+    iv: [Math.max(2.6, 3.4 - si*0.035), Math.max(1.55, 2.2 - si*0.03)],
     ramp: 140,
     bossAt: 0.65, bossTime: 75,
   }, o);
@@ -59,7 +59,7 @@ function mk(si, o){
 const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3};
 const P6 = {aphid:3,hopper:3,snail:2}, P8 = {aphid:3,hopper:3,snail:2,rat:3};
 const P11 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3};
-const P16 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1}, P18 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:2};
+const P16 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1}, P18 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1.4};
 
 const STAGES = [
   // ================= 1탄 =================

@@ -47,8 +47,8 @@ const ENEMIES = {
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
   mole:     { name:'두더지 장군 굴파', art:'mole', hp:1900, atk:36, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
   crow:     { name:'깍대장',      art:'crow',     hp:2700, atk:28, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
-  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:2300, atk:34, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
-  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:3000, atk:26, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
+  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1950, atk:34, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
+  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2700, atk:26, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
   weedking: { name:'잡초대왕',    art:'weedking', hp:3200, atk:32, range:90, speed:14, rate:1.7, scale:1.0,  reward:300, ad:0.6, splash:70, boss:true },
 };
 const SC = 1.32;
@@ -100,19 +100,29 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:2, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
 SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
 // 스킬 3종(회복·폭탄·햇빛+)은 강화 없음: 항상 기본 효과
-SAVE.lv.water = 1; SAVE.lv.compost = 1; SAVE.lv.sun = 1;
+SAVE.lv.water = 1; SAVE.lv.compost = 1; SAVE.lv.sun = 1; SAVE.lv.hero = 1;
+// ---- 경제 v2: 씨앗 = 별 3개 처음 달성마다 1개(기본 강화 1칸), 황금 씨앗 = 중간보스 1 · 스테이지 보스 2 (특성·각성 1칸)
+const BOSS_GOLD = { 4:1, 9:2, 14:1, 19:2 };
+function grantedSeeds(){ return SAVE.stars.filter(s => s >= 3).length; }
+function grantedGold(){ let n = 0; for (const k in BOSS_GOLD) if (SAVE.cleared > +k) n += BOSS_GOLD[k]; return n; }
+function resetTree(){   // 무료 초기화: 쓴 씨앗·황금 씨앗을 모두 돌려받음
+  for (const k of UNIT_ORDER) SAVE.lv[k] = 1;
+  SAVE.tree = {};
+  SAVE.seeds = grantedSeeds(); SAVE.gold = grantedGold();
+  persist();
+}
+if (SAVE.econ !== 2){ resetTree(); SAVE.econ = 2; persist(); }
 const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
 const UPGRADES = [
-  { key:'hero',    name:'보리',        art:'hero',    base:60, desc:'체력·공격력 +15% · Lv3★ Lv5👑' },
   ...UNIT_ORDER.map(k => ({ key:k, name:UNITS[k].name, art:UNITS[k].art, base:[30,40,50,60,70,90][UNIT_ORDER.indexOf(k)], desc:'체력·공격력 +15% · Lv3★ Lv5👑', unit:true })),
 ];
-const upCost = u => u.base * (SAVE.lv[u.key]||1);
+const upCost = u => 1;
 // ---- 스킬트리: Lv3에서 특성 A/B 중 하나, Lv5에서 각성
 const TRAITS = {
   sprout:  { A:{ name:'떼거리',    desc:'소환 비용 -5, 다시 부르기 30% 빨라짐' },           B:{ name:'완두 검술', desc:'3번째 공격마다 2배 피해' } },
@@ -123,7 +133,7 @@ const TRAITS = {
   onion:   { A:{ name:'눈물 홍수', desc:'공격 범위 +50%' },                              B:{ name:'매운 눈물', desc:'맞은 적이 3초 동안 계속 피해' } },
 };
 const AWAKE = { name:'각성', desc:'체력·공격 +25%, 황금 테두리, 레어·유니크 확률 2배' };
-const TRAIT_GOLD = 1, AWAKE_GOLD = 2, RESPEC_SEEDS = 50;
+const TRAIT_GOLD = 1, AWAKE_GOLD = 1;
 const treeOf = k => (SAVE.tree[k] || (SAVE.tree[k] = { trait:null, awake:false }));
 const traitOf = k => (SAVE.tree[k] && SAVE.tree[k].trait) || null;
 const unitCost = k => UNITS[k].cost - (k === 'sprout' && traitOf(k) === 'A' ? 5 : 0);
@@ -257,8 +267,8 @@ function renderShop(){
   $('shopSeeds').textContent = SAVE.seeds; $('shopGold').textContent = SAVE.gold;
   const tabs = $('treeTabs'); tabs.innerHTML = '';
   const avail = UNIT_ORDER.filter(k => UNLOCK_AT[k] <= SAVE.cleared);
-  if (!avail.includes(treeTab) && treeTab !== 'etc' && treeTab !== 'eq') treeTab = avail[0];
-  for (const k of [...avail, 'etc', 'eq']){
+  if (!avail.includes(treeTab) && treeTab !== 'eq') treeTab = avail[0];
+  for (const k of [...avail, 'eq']){
     const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
     if (k === 'eq'){ const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; cv.style.width = cv.style.height = '40px'; drawEqIcon(cv, SAVE.equip.helm || 'pk', 'helm', SAVE.items.length ? '#ffe6b8' : '#ddd'); b.appendChild(cv); b.title = '보리 장비'; }
     else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리'; }
@@ -287,7 +297,7 @@ function renderShop(){
     const n = node('trait' + (picked ? ' picked' : '') + (lv < 3 ? ' locked' : ''), `<div class="tn-h">${picked ? '✔ ' : ''}특성 ${side} · ${t.name}</div><div class="tn-d">${t.desc}</div>`);
     if (lv < 3) n.appendChild(btn('Lv3 필요', false));
     else if (picked) n.appendChild(btn('사용 중', false));
-    else if (other) n.appendChild(btn(`바꾸기 <span class="seedico"></span>${RESPEC_SEEDS}`, SAVE.seeds >= RESPEC_SEEDS, () => { SAVE.seeds -= RESPEC_SEEDS; tr.trait = side; persist(); renderShop(); }));
+    else if (other) n.appendChild(btn(`바꾸기 (무료)`, true, () => { tr.trait = side; persist(); renderShop(); }));
     else n.appendChild(btn(`선택 <span class="goldico"></span>${TRAIT_GOLD}`, SAVE.gold >= TRAIT_GOLD, () => { SAVE.gold -= TRAIT_GOLD; tr.trait = side; persist(); renderShop(); }));
     row.appendChild(n);
   }
@@ -379,6 +389,7 @@ function renderEquip(el){
   }
 }
 $('shopBack').onclick = toMap;
+$('shopReset').onclick = () => { resetTree(); renderShop(); };
 
 // ---------- 대화 ----------
 function startTalk(lines, time, done, title){
@@ -537,6 +548,9 @@ function spawnEnemy(k, x){
   G.enemies.push(u);
   return u;
 }
+// 단단한 적(달팽이·풍뎅이)은 초반엔 드물게, 시간이 지날수록 원래 비율로
+const HEAVY = { snail:1, beetle:1 };
+function rampPool(pool, prog){ const o = {}; for (const k in pool) o[k] = HEAVY[k] ? pool[k]*(0.15 + 0.85*prog) : pool[k]; return o; }
 function pickWeighted(pool){ const ks = Object.keys(pool); let tot = 0; ks.forEach(k => tot += pool[k]); let r = Math.random()*tot; for (const k of ks){ r -= pool[k]; if (r <= 0) return k; } return ks[0]; }
 function fx(o){ o.t = 0; G.fx.push(o); return o; }
 function text(x,y,s,color,size=20){ fx({ type:'text', x, y, s, color, size, dur:1.4 }); }
@@ -828,7 +842,7 @@ function update(dt){
   if (G.spawnT <= 0){
     const prog = Math.min(1, G.time / st.ramp);
     G.spawnT = lerp(st.iv[0], st.iv[1], prog) * rand(0.7, 1.3) * (G.boss ? 1.6 : 1) * 1.2;
-    spawnEnemy(pickWeighted(st.pool));
+    spawnEnemy(pickWeighted(rampPool(st.pool, prog)));
   }
   if (!G.rage && G.nest.hp < G.nest.maxHp*0.45 && !nestShielded()){
     G.rage = true;
@@ -857,16 +871,17 @@ function endBattle(win){
   const [t3, t2] = starTimes(si);
   const stars = win ? (G.time <= t3 ? 3 : G.time <= t2 ? 2 : 1) : 0;
   const first = win && si >= SAVE.cleared;
-  let seeds = win ? Math.round((40 + 20*si + stars*15) * (first ? 1 : 0.5)) : 10 + G.kills;
-  // 별 보상 = 스킬트리용 황금 씨앗: ★★ 처음 +1, ★★★ 처음 +1
+  // 별 3개 처음 달성 → 씨앗 1 (기본 강화 1칸)
   const prevStars = SAVE.stars[si] || 0;
-  const goldGain = win ? Math.max(0, (stars - 1) - Math.max(0, prevStars - 1)) : 0;
+  const seeds = win && stars >= 3 && prevStars < 3 ? 1 : 0;
+  SAVE.seeds += seeds;
+  // 보스 처음 클리어 → 황금 씨앗 (중간보스 1, 스테이지 보스 2)
+  const goldGain = first && BOSS_GOLD[si] ? BOSS_GOLD[si] : 0;
   SAVE.gold += goldGain;
   // 10·20스테이지 보스: 장비 1개 무작위
   let drop = null;
   const eqSet = win ? Object.keys(EQ_SETS).find(k => EQ_SETS[k].si === si) : null;
-  if (eqSet){ drop = rollEquip(eqSet); if (!drop) seeds += 100; }
-  SAVE.seeds += seeds;
+  if (eqSet) drop = rollEquip(eqSet);
   if (win){ SAVE.stars[si] = Math.max(prevStars, stars); if (first) SAVE.cleared = si + 1; }
   persist();
   setTimeout(() => {
@@ -876,8 +891,8 @@ function endBattle(win){
     const t = Math.floor(G.time);
     const rr = G.rare.shiny + G.rare.legend ? ` · ★레어 ${G.rare.shiny} ◆유니크 ${G.rare.legend}` : '';
     const dropHtml = drop ? `<div class="drop"><canvas id="dropIco" width="72" height="72"></canvas><div><b>장비 획득!</b><br>${EQ_SETS[drop.set].items[drop.slot]}<br><small>${EQ_DESC[drop.slot](EQ_SETS[drop.set].val[drop.slot])}</small></div></div>`
-      : eqSet ? `<div class="drop"><div><b>${EQ_SETS[eqSet].name} 세트를 모두 모았어요!</b><br><small>대신 씨앗 +100</small></div></div>` : '';
-    $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small><br><span class="seedico"></span> 씨앗 +${seeds}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}${dropHtml}`;
+      : eqSet ? `<div class="drop"><div><b>${EQ_SETS[eqSet].name} 세트를 모두 모았어요!</b></div></div>` : '';
+    $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small><br>${seeds ? `<span class="seedico"></span> 씨앗 +1 (★★★ 첫 달성)` : stars ? `<small>★★★를 처음 받으면 씨앗 +1</small>` : ''}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}${dropHtml}`;
     if (drop) drawEqIcon($('dropIco'), drop.set, drop.slot);
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
