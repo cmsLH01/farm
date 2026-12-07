@@ -114,6 +114,31 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .card.ready{box-shadow:0 4px 0 var(--ol),0 0 0 3px #ffe27a inset}
 .card.ready canvas{animation:wig 1.6s ease-in-out infinite}
 @keyframes wig{0%,100%{transform:rotate(0)}10%{transform:rotate(-6deg)}20%{transform:rotate(6deg)}30%{transform:rotate(0)}}
+/* 강화 트리 */
+.wallet{display:flex;gap:6px}
+.goldico{display:inline-block;width:16px;height:20px;background:#ffd23a;border:2.5px solid var(--ol);border-radius:2px;vertical-align:-3px;margin-right:3px;box-shadow:inset -3px -3px 0 #e0a010, inset 3px 3px 0 #fff3a0}
+#treeTabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.ttab{padding:3px;background:#fff}
+.ttab.on{background:#ffd24a;transform:translateY(-3px)}
+.ttab canvas{display:block;border:3px solid var(--ol)}
+#shopList.tree{display:flex;flex-direction:column;align-items:center;gap:0}
+.tnode{position:relative;width:100%;max-width:560px;background:#fff;border:4px solid var(--ol);padding:8px 10px;display:flex;flex-direction:column;gap:3px;box-shadow:0 4px 0 var(--ol)}
+.tnode.base{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+.tnode.base canvas{border:3px solid var(--ol)}
+.tnode.base > div:not(.pips){flex:1 1 200px}
+.tn-h{font-size:16px}
+.tn-d{font-size:13px;color:#7a5a3a;line-height:1.4}
+.tnode .buy{align-self:flex-end;margin-top:4px}
+.tnode.link{width:6px;height:22px;padding:0;border:0;background:var(--ol);box-shadow:none}
+.trow{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:560px}
+.tnode.trait{max-width:none}
+.tnode.picked{background:#e8fbd0}
+.tnode.awake{background:#fff6d0}
+.tnode.awake.picked{background:#ffe680}
+.tnode.locked{opacity:.6}
+#shopList.etc{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+html.portrait .trow{grid-template-columns:1fr}
+html.portrait #shopList.etc{grid-template-columns:1fr}
 /* 일시정지 */
 #pause{background:rgba(40,25,12,.55)}
 #pause .paper{text-align:center}
@@ -147,7 +172,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html.portrait #wrap{padding:6px}
 html.portrait #title.ov{padding-top:calc(var(--ch, 60vh)*0.42)}
 html.portrait #ending.ov{padding-top:calc(var(--ch, 60vh)*0.1)}
-html.portrait #muteBtn{top:calc(var(--ch, 60vh) - 40px) !important}
+html.portrait #muteBtn{top:calc(var(--ch, 60vh) - 40px) !important;z-index:4}
 html.portrait #cards{grid-template-columns:repeat(3,1fr);gap:6px}
 html.portrait .card{min-height:104px;padding:6px 2px;gap:2px}
 html.portrait .cname{font-size:13px}
@@ -207,13 +232,14 @@ html.portrait .sk .sic{width:40px;height:40px}
       <div class="paper">
         <div class="maphead"><h2>🗺️ 햇살마을 지도</h2><div class="seedbox"><span class="seedico"></span><span id="seedCount">0</span></div></div>
         <div id="chapters"></div>
-        <div class="mapbtns"><button id="btnShop">🌱 씨앗 상점</button><button id="btnTitle">처음 화면</button></div>
+        <div class="mapbtns"><button id="btnShop">🌱 강화 트리</button><button id="btnTitle">처음 화면</button></div>
       </div>
     </div>
 
     <div class="ov" id="shop">
       <div class="paper">
-        <div class="maphead"><h2>🌱 씨앗 상점 · 친구들 키우기</h2><div class="seedbox"><span class="seedico"></span><span id="shopSeeds">0</span></div></div>
+        <div class="maphead"><h2>🌱 강화 트리</h2><div class="wallet"><div class="seedbox"><span class="seedico"></span><span id="shopSeeds">0</span></div><div class="seedbox"><span class="goldico"></span><span id="shopGold">0</span></div></div></div>
+        <div id="treeTabs"></div>
         <div id="shopList"></div>
         <div class="mapbtns"><button id="shopBack">지도로</button></div>
       </div>

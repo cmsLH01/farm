@@ -53,15 +53,16 @@ const ENEMIES = {
 };
 const SC = 1.32;
 const HERO_BASE = { hp:340, atk:16, range:48, rate:0.6, speed:150, aura:170, respawn:6, ad:0.3, scale:0.95 };
-const SUN_UP_COST = [40,70,110,160,220];
+const SUN_UP_COST = [50,90,140,200,270];
 
 // ---------- 저장 ----------
 const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
+SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0;
 const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
@@ -73,6 +74,21 @@ const UPGRADES = [
   { key:'sun',     name:'햇빛 농사',   icon:'sun',     base:60, desc:'시작 햇빛·충전 속도↑' },
 ];
 const upCost = u => u.base * (SAVE.lv[u.key]||1);
+// ---- 스킬트리: Lv3에서 특성 A/B 중 하나, Lv5에서 각성
+const TRAITS = {
+  sprout:  { A:{ name:'떼거리',    desc:'소환 비용 -5, 다시 부르기 30% 빨라짐' },           B:{ name:'완두 검술', desc:'3번째 공격마다 2배 피해' } },
+  carrot:  { A:{ name:'관통창',    desc:'찌른 적 뒤에 있는 적 1명에게도 80% 피해' },       B:{ name:'돌진',      desc:'소환 후 3초 동안 2배 빠르게, 첫 공격 2배' } },
+  potato:  { A:{ name:'도발',      desc:'가까운 적들이 감자를 먼저 노려요' },             B:{ name:'가시 방패', desc:'근접 공격을 받으면 피해의 25% 되돌려줌' } },
+  pumpkin: { A:{ name:'지진',      desc:'내려찍기 범위 +50%, 맞은 적 0.8초 기절' },        B:{ name:'씨앗 폭발', desc:'쓰러질 때 폭발하고 새싹콩 2마리 등장' } },
+  corn:    { A:{ name:'팝콘 산탄', desc:'한 번에 3발 발사 (한 발당 70% 피해)' },           B:{ name:'버터 탄',   desc:'맞은 적이 2초 동안 느려짐' } },
+  onion:   { A:{ name:'눈물 홍수', desc:'공격 범위 +50%' },                              B:{ name:'매운 눈물', desc:'맞은 적이 3초 동안 계속 피해' } },
+};
+const AWAKE = { name:'각성', desc:'체력·공격 +25%, 황금 테두리, 레어·유니크 확률 2배' };
+const TRAIT_GOLD = 1, AWAKE_GOLD = 2, RESPEC_SEEDS = 50;
+const treeOf = k => (SAVE.tree[k] || (SAVE.tree[k] = { trait:null, awake:false }));
+const traitOf = k => (SAVE.tree[k] && SAVE.tree[k].trait) || null;
+const unitCost = k => UNITS[k].cost - (k === 'sprout' && traitOf(k) === 'A' ? 5 : 0);
+const unitCd = k => UNITS[k].cd * (k === 'sprout' && traitOf(k) === 'A' ? 0.7 : 1);
 
 // ---------- 모드 ----------
 let mode = 'title';
@@ -192,24 +208,66 @@ function toShop(){
   hideAll(); mode = 'shop';
   renderShop(); show('shop', true);
 }
+let treeTab = 'sprout';
 function renderShop(){
-  $('shopSeeds').textContent = SAVE.seeds;
+  $('shopSeeds').textContent = SAVE.seeds; $('shopGold').textContent = SAVE.gold;
+  const tabs = $('treeTabs'); tabs.innerHTML = '';
+  const avail = UNIT_ORDER.filter(k => UNLOCK_AT[k] <= SAVE.cleared);
+  if (!avail.includes(treeTab) && treeTab !== 'etc') treeTab = avail[0];
+  for (const k of [...avail, 'etc']){
+    const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
+    if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리 · 스킬'; }
+    else { b.appendChild(iconCanvas(UNITS[k].art, 40)); b.title = UNITS[k].name; }
+    b.onclick = () => { treeTab = k; renderShop(); };
+    tabs.appendChild(b);
+  }
   const el = $('shopList'); el.innerHTML = '';
+  if (treeTab === 'etc'){ el.className = 'etc'; renderEtc(el); return; }
+  el.className = 'tree';
+  const k = treeTab, d = UNITS[k], lv = SAVE.lv[k] || 1, tr = treeOf(k);
+  const node = (cls, html) => { const n = document.createElement('div'); n.className = 'tnode ' + cls; n.innerHTML = html; return n; };
+  const btn = (label, ok, fn) => { const b2 = document.createElement('button'); b2.className = 'buy'; b2.innerHTML = label; b2.disabled = !ok; b2.onclick = fn; return b2; };
+  // 1) 기본 강화
+  const u0 = UPGRADES.find(u => u.key === k), cost = upCost(u0), max = lv >= 5;
+  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-d">체력·공격 +15%씩 (Lv3에서 특성, Lv5에서 각성)</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
+  n1.prepend(iconCanvas(d.art, 52));
+  n1.appendChild(btn(max ? '최대' : `<span class="seedico"></span>${cost}`, !max && SAVE.seeds >= cost, () => { SAVE.seeds -= cost; SAVE.lv[k] = lv+1; persist(); renderShop(); }));
+  el.appendChild(n1);
+  el.appendChild(node('link', ''));
+  // 2) 특성 A / B
+  const row = document.createElement('div'); row.className = 'trow';
+  for (const side of ['A','B']){
+    const t = TRAITS[k][side], picked = tr.trait === side, other = tr.trait && !picked;
+    const n = node('trait' + (picked ? ' picked' : '') + (lv < 3 ? ' locked' : ''), `<div class="tn-h">${picked ? '✔ ' : ''}특성 ${side} · ${t.name}</div><div class="tn-d">${t.desc}</div>`);
+    if (lv < 3) n.appendChild(btn('Lv3 필요', false));
+    else if (picked) n.appendChild(btn('사용 중', false));
+    else if (other) n.appendChild(btn(`바꾸기 <span class="seedico"></span>${RESPEC_SEEDS}`, SAVE.seeds >= RESPEC_SEEDS, () => { SAVE.seeds -= RESPEC_SEEDS; tr.trait = side; persist(); renderShop(); }));
+    else n.appendChild(btn(`선택 <span class="goldico"></span>${TRAIT_GOLD}`, SAVE.gold >= TRAIT_GOLD, () => { SAVE.gold -= TRAIT_GOLD; tr.trait = side; persist(); renderShop(); }));
+    row.appendChild(n);
+  }
+  el.appendChild(row);
+  el.appendChild(node('link', ''));
+  // 3) 각성
+  const na = node('awake' + (tr.awake ? ' picked' : '') + (lv < 5 ? ' locked' : ''), `<div class="tn-h">${tr.awake ? '✔ ' : ''}★ ${AWAKE.name}</div><div class="tn-d">${AWAKE.desc}</div>`);
+  if (tr.awake) na.appendChild(btn('각성 완료', false));
+  else if (lv < 5) na.appendChild(btn('Lv5 필요', false));
+  else na.appendChild(btn(`각성 <span class="goldico"></span>${AWAKE_GOLD}`, SAVE.gold >= AWAKE_GOLD, () => { SAVE.gold -= AWAKE_GOLD; tr.awake = true; persist(); renderShop(); }));
+  el.appendChild(na);
+}
+function renderEtc(el){
   for (const u of UPGRADES){
-    if (u.unit && UNLOCK_AT[u.key] > SAVE.cleared) continue;
+    if (u.unit) continue;
     const lv = SAVE.lv[u.key] || 1, max = lv >= 5, cost = upCost(u);
     const card = document.createElement('div'); card.className = 'upg';
-    const ic = iconCanvas(u.art || u.icon, 52);
-    card.appendChild(ic);
+    card.appendChild(iconCanvas(u.art || u.icon, 52));
     const info = document.createElement('div'); info.className = 'uinfo';
     info.innerHTML = `<b>${u.name}</b><span>${u.desc}</span><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`;
     card.appendChild(info);
-    const btn = document.createElement('button'); btn.className = 'buy';
-    btn.innerHTML = max ? '최대' : `<span class="seedico"></span>${cost}`;
-    btn.disabled = max || SAVE.seeds < cost;
-    btn.onclick = () => { if (SAVE.seeds < cost || max) return; SAVE.seeds -= cost; SAVE.lv[u.key] = lv+1; persist(); renderShop(); };
-    card.appendChild(btn);
-    el.appendChild(card);
+    const b2 = document.createElement('button'); b2.className = 'buy';
+    b2.innerHTML = max ? '최대' : `<span class="seedico"></span>${cost}`;
+    b2.disabled = max || SAVE.seeds < cost;
+    b2.onclick = () => { if (SAVE.seeds < cost || max) return; SAVE.seeds -= cost; SAVE.lv[u.key] = lv+1; persist(); renderShop(); };
+    card.appendChild(b2); el.appendChild(card);
   }
 }
 $('shopBack').onclick = toMap;
@@ -277,7 +335,7 @@ function drawTalkChars(){
 
 // ---------- 전투 ----------
 function unitStats(k){
-  const d = UNITS[k], m = lvMul(k);
+  const d = UNITS[k], m = lvMul(k) * (SAVE.tree[k] && SAVE.tree[k].awake ? 1.25 : 1);
   return { hp: d.hp*m, atk: d.atk*m };
 }
 function heroStats(){ const m = lvMul('hero'); return { hp: HERO_BASE.hp*m, atk: HERO_BASE.atk*m }; }
@@ -302,7 +360,7 @@ function startBattle(si){
   show('hud', true);
 }
 const sunMax = () => 100 + G.sunLv*60 + (G.sunBase-1)*20;
-const sunRegen = () => 7 + G.sunLv*3 + (G.sunBase-1)*1;
+const sunRegen = () => 5 + G.sunLv*2 + (G.sunBase-1)*1;
 const waterCd = () => 13 - (SAVE.lv.water-1)*1;
 const waterHeal = () => 0.35 + (SAVE.lv.water-1)*0.07;
 const compostCd = () => 15;
@@ -317,7 +375,7 @@ function buildCards(){
     if (!locked){
       b.appendChild(iconCanvas(d.art, PORTRAIT ? 54 : 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
       const info = document.createElement('div'); info.className = 'cinfo';
-      info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${d.cost}</span>`;
+      info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${unitCost(k)}</span>`;
       b.appendChild(info);
       const ky = document.createElement('span'); ky.className = 'ckey'; ky.textContent = i+1; b.appendChild(ky);
       const cdv = document.createElement('div'); cdv.className = 'cd'; b.appendChild(cdv);
@@ -341,13 +399,18 @@ function newUnit(side, k, def, x){
 }
 function spawnAlly(k){
   if (!G || G.state !== 'play' || !unitAvail(k)) return;
-  const d = UNITS[k];
-  if (G.sun < d.cost || G.cds[k] > 0) return;
-  G.sun -= d.cost; G.cds[k] = d.cd;
+  const d = UNITS[k], cost = unitCost(k);
+  if (G.sun < cost || G.cds[k] > 0) return;
+  G.sun -= cost; G.cds[k] = unitCd(k);
   const u = newUnit(1, k, d, G.barn.x + 50);
-  // 운 좋으면 특별한 친구!
-  const r = Math.random();
-  const vk = r < VARIANTS.legend.chance ? 'legend' : r < VARIANTS.legend.chance + VARIANTS.shiny.chance ? 'shiny' : null;
+  const tr = treeOf(k);
+  u.tr = tr.trait; u.awake = tr.awake;
+  if (u.tr === 'A' && k === 'potato') u.taunt = true;
+  if (u.tr === 'B' && k === 'potato') u.thorns = true;
+  if (u.tr === 'B' && k === 'carrot'){ u.dash = 3; u.firstHit = true; }
+  // 운 좋으면 특별한 친구! (각성하면 확률 2배)
+  const r = Math.random(), lm = u.awake ? 2 : 1;
+  const vk = r < VARIANTS.legend.chance*lm ? 'legend' : r < (VARIANTS.legend.chance + VARIANTS.shiny.chance)*lm ? 'shiny' : null;
   if (vk){
     const v = VARIANTS[vk];
     u.var = vk; u.hp *= v.mul; u.maxHp *= v.mul; u.atk *= v.mul;
@@ -374,6 +437,10 @@ function alliesAndHero(){ return G.hero.dead > 0 ? G.allies : G.allies.concat([G
 function foesOf(side){ return side === 1 ? G.enemies.filter(e => !e.hidden) : alliesAndHero(); }
 function findTarget(u, range){
   const side = u.side; let best = null, bd = 1e9;
+  if (side === -1){ // 도발한 감자를 먼저 노림
+    for (const f of G.allies){ if (!f.taunt) continue; const d = (f.x - u.x)*side; if (d >= -12 && d <= range + 60 && d < bd){ bd = d; best = f; } }
+    if (best) return best;
+  }
   for (const f of foesOf(side)){
     const d = (f.x - u.x)*side;
     const r = 15*((f.def && f.def.scale) || 1) * (f.boss ? 2.2 : 1);
@@ -398,10 +465,12 @@ function damage(t, d, src){
     if (G.st.boss && !G.bossDead){ t.hp = Math.max(1, t.hp - d); if (!G.bossSpawned && t.hp <= t.maxHp*G.st.bossAt) summonBoss(); t.flash = 0.1; return; }
   }
   t.hp -= d; t.flash = 0.1;
+  if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
   if (!t.isBuilding){
     fx({ type:'num', x:t.x + rand(-6,6), y:t.y - 56*(t.def?.scale||1) - (t.boss?70:0), s:Math.round(d), dur:0.7, col: t.side===1 ? '#ffb0a0' : '#fff' });
   }
 }
+let CURSRC = null;
 function hit(t, dmg, splash, side, kb){
   SFX.play(kb ? 'heavy' : 'hit', kb ? 0.1 : 0.06);
   if (splash > 0){
@@ -428,12 +497,31 @@ function doHit(u){
   const t = u.isHero ? heroTarget() : findTarget(u, d.range + (d.proj ? 0 : (u.rj||0)) + 6);
   if (!t) return;
   let atk = u.atk * (u.buff ? 1.4 : 1);
+  const k = u.kind, tr = u.side === 1 ? u.tr : null;
+  let splash = d.splash || 0;
+  if (tr === 'A' && (k === 'pumpkin' || k === 'onion')) splash *= 1.5;
+  if (tr === 'B' && k === 'sprout'){ u.hits = (u.hits||0) + 1; if (u.hits % 3 === 0){ atk *= 2; text(t.x, t.y - 70, '완두 검술!', '#c8f08a', 15); } }
+  if (u.firstHit){ u.firstHit = false; atk *= 2; text(t.x, t.y - 70, '돌진!', '#ffb060', 15); }
   if (d.proj){
     const sy = u.y - 38*(d.scale||1)*SC - (u.boss?50:0) - (u.kind==='magpie'?30:0);
     SFX.play(d.proj === 'orb' ? 'magic' : 'shoot', 0.08);
-    G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:t, tx:t.x, ty:(t.isBuilding?GROUND-50:t.y-20), t:0, dur:clamp(Math.abs(t.x-u.x)/380,0.25,0.7), dmg:atk, splash:d.splash||0, side:u.side });
+    let targets = [t];
+    if (tr === 'A' && k === 'corn'){
+      targets = foesOf(u.side).filter(f => { const dd = (f.x - u.x)*u.side; return dd >= -12 && dd <= d.range + 20; }).sort((a,b) => Math.abs(a.x-u.x) - Math.abs(b.x-u.x)).slice(0,3);
+      if (!targets.length) targets = [t];
+      atk *= 0.7;
+    }
+    for (const tg of targets) G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:tg, tx:tg.x, ty:(tg.isBuilding?GROUND-50:tg.y-20), t:0, dur:clamp(Math.abs(tg.x-u.x)/380,0.25,0.7), dmg:atk, splash, side:u.side,
+      slow: tr === 'B' && k === 'corn', dot: tr === 'B' && k === 'onion' ? atk*0.3 : 0 });
   } else {
-    hit(t, atk, d.splash||0, u.side, d.shake || u.boss ? 12 : 0);
+    CURSRC = u;
+    hit(t, atk, splash, u.side, d.shake || u.boss ? 12 : 0);
+    CURSRC = null;
+    if (tr === 'A' && k === 'pumpkin') for (const f of foesOf(u.side)) if (!f.boss && Math.abs(f.x - t.x) <= splash) f.stun = 0.8;
+    if (tr === 'A' && k === 'carrot' && !t.isBuilding){
+      const behind = foesOf(u.side).filter(f => f !== t && (f.x - t.x)*u.side >= 0 && (f.x - t.x)*u.side <= 60).sort((a,b) => Math.abs(a.x-t.x) - Math.abs(b.x-t.x))[0];
+      if (behind){ damage(behind, atk*0.8); fx({ type:'spark', x:behind.x, y:behind.y - 30, dur:0.25, col:'#ffb060' }); }
+    }
     if (d.shake) G.shake = Math.max(G.shake, d.shake);
     if (u.boss) G.shake = Math.max(G.shake, 4);
   }
@@ -442,6 +530,10 @@ function doHit(u){
 function stepUnit(u, dt){
   const d = u.def;
   u.flash -= dt;
+  if (u.dotT > 0){ u.dotT -= dt; u.hp -= u.dotDps*dt; if (Math.random() < dt*4) fx({ type:'puff', x:u.x + rand(-8,8), y:u.y - 30, dur:0.5, col:'#c8a0ff' }); }
+  if (u.slowT > 0) u.slowT -= dt;
+  if (u.dash > 0) u.dash -= dt;
+  if (u.stun > 0){ u.stun -= dt; u.moving = false; return; }
   if (u.boss && bossAI(u, dt)) return;
   if (u.a > 0){
     u.a += dt / d.ad;
@@ -452,7 +544,7 @@ function stepUnit(u, dt){
   u.timer -= dt;
   const t = findTarget(u, d.range + (d.proj ? 0 : u.rj));
   if (t){ u.moving = false; if (u.timer <= 0){ u.timer = d.rate; startAttack(u); } }
-  else { u.moving = true; u.x += u.side * d.speed * dt; u.walk += dt * (6 + d.speed*0.06); }
+  else { const sp = d.speed * (u.slowT > 0 ? 0.55 : 1) * (u.dash > 0 ? 2 : 1); u.moving = true; u.x += u.side * sp * dt; u.walk += dt * (6 + sp*0.06); }
 }
 
 function bossAI(u, dt){
@@ -543,7 +635,7 @@ function upgradeSun(){
   if (!G || G.state !== 'play' || G.sunLv >= SUN_UP_COST.length) return;
   const c = SUN_UP_COST[G.sunLv]; if (G.sun < c) return;
   G.sun -= c; G.sunLv++; SFX.play('up');
-  text(G.hero.x, GROUND - 130, `햇빛 강화! 충전 +3/초`, '#ffe066', 22);
+  text(G.hero.x, GROUND - 130, `햇빛 강화! 충전 +2/초`, '#ffe066', 22);
 }
 
 function update(dt){
@@ -580,7 +672,10 @@ function update(dt){
         if (Math.abs(G.nest.x - p.tx) <= 160) damage(G.nest, p.dmg);
         fx({ type:'boom', x:p.tx, y:GROUND, r:120, dur:0.6 }); SFX.play('boom');
         for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= 120) e.x += 18;
-      } else if (p.target.hp > 0 && !p.target.hidden) hit(p.target, p.dmg, p.splash, p.side);
+      } else if (p.target.hp > 0 && !p.target.hidden){
+        hit(p.target, p.dmg, p.splash, p.side);
+        if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow) f.slowT = 2; if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
+      }
       else if (p.splash > 0) hit({ x:p.tx, y:p.ty+20, dummy:true }, p.dmg, p.splash, p.side);
     }
   }
@@ -599,6 +694,12 @@ function update(dt){
 
   if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = HERO_BASE.respawn; fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20); }
 
+  const dead = G.allies.filter(a => a.hp <= 0 && a.kind === 'pumpkin' && a.tr === 'B');
+  for (const a of dead){
+    for (const e of G.enemies) if (!e.hidden && Math.abs(e.x - a.x) <= 90) damage(e, 80*lvMul('pumpkin'));
+    fx({ type:'boom', x:a.x, y:GROUND, r:90, dur:0.6 }); SFX.play('boom'); text(a.x, GROUND - 120, '씨앗 폭발!', '#c8f08a', 20);
+    for (let i=0;i<2;i++){ const s2 = newUnit(1, 'sprout', UNITS.sprout, a.x - 10 + i*20); s2.tr = traitOf('sprout'); G.allies.push(s2); }
+  }
   G.allies = G.allies.filter(a => { if (a.hp > 0) return true; G.lostUnits++; SFX.play('die', 0.08); fx({ type:'die', art:a.def.art, side:1, x:a.x, y:a.y, sc:a.def.scale*SC, dur:0.7 }); return false; });
   G.enemies = G.enemies.filter(e => {
     if (e.hp > 0) return true;
@@ -646,6 +747,8 @@ function endBattle(win){
   const first = win && si >= SAVE.cleared;
   let seeds = win ? Math.round((40 + 20*si + stars*15) * (first ? 1 : 0.5)) : 10 + G.kills;
   SAVE.seeds += seeds;
+  const goldGain = win && first && G.st.boss ? 2 : 0;
+  SAVE.gold += goldGain;
   if (win){ SAVE.stars[si] = Math.max(SAVE.stars[si]||0, stars); if (first) SAVE.cleared = si + 1; }
   persist();
   setTimeout(() => {
@@ -654,7 +757,7 @@ function endBattle(win){
     $('resStars').innerHTML = [0,1,2].map(i => `<i class="${i<stars?'on':''}" style="animation-delay:${0.2+i*0.25}s">★</i>`).join('');
     const t = Math.floor(G.time);
     const rr = G.rare.shiny + G.rare.legend ? ` · ★레어 ${G.rare.shiny} ◆유니크 ${G.rare.legend}` : '';
-    $('resInfo').innerHTML = `걸린 시간 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} (★ 목표 ${Math.floor(par/60)}:${String(par%60).padStart(2,'0')}) · 물리친 해충 ${G.kills}마리${rr}<br><span class="seedico"></span> 씨앗 +${seeds}`;
+    $('resInfo').innerHTML = `걸린 시간 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} (★ 목표 ${Math.floor(par/60)}:${String(par%60).padStart(2,'0')}) · 물리친 해충 ${G.kills}마리${rr}<br><span class="seedico"></span> 씨앗 +${seeds}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}`;
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
     const last = si === STAGES.length-1, st2 = STAGES[si];
@@ -726,10 +829,12 @@ function recolor(src, vk){
   const x = c.getContext('2d'); x.drawImage(src,0,0);
   const im = x.getImageData(0,0,c.width,c.height), d = im.data;
   for (let i=0;i<d.length;i+=4){
+    if (d[i+3] && vk === 'awake' && d[i]===OUTC[0] && d[i+1]===OUTC[1] && d[i+2]===OUTC[2]){ d[i]=200; d[i+1]=140; d[i+2]=20; continue; }
     if (!d[i+3] || (d[i]===OUTC[0] && d[i+1]===OUTC[1] && d[i+2]===OUTC[2])) continue;
     let [h,sat,l] = rgb2hsl(d[i],d[i+1],d[i+2]);
     if (l < 0.25) continue;                 // 눈·입 같은 어두운 부분은 유지
     if (vk === 'shiny'){ h = 0.13; sat = Math.min(1, sat*0.5 + 0.55); l = Math.min(0.9, l*1.08); }
+    else if (vk === 'awake'){ sat = Math.min(1, sat + 0.12); l = Math.min(0.92, l*1.06); }
     else if (vk === 'evil'){ h = 0.78 + (h - 0.5)*0.08; sat = Math.min(1, sat*0.6 + 0.35); l = l*0.72; }
     else { h = (h + 0.55) % 1; sat = Math.min(1, sat + 0.25); }
     const [r,g,b] = hsl2rgb(h,sat,l); d[i]=r; d[i+1]=g; d[i+2]=b;
@@ -798,7 +903,7 @@ function drawUnit(u, camX){
     ctx.fillStyle = '#7a5630'; ctx.fillRect(x-30, GROUND, 60, 9); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x-21, GROUND-6, 42, 6); ctx.fillRect(x-30, GROUND+6, 60, 3);
     return;
   }
-  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = d.pk || PIXK[art], vk = u.var || d.tint;
+  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = d.pk || PIXK[art], vk = u.var || d.tint || (u.awake ? 'awake' : null);
   const spr = sprite(art, 'i', 0, false, null, K);
   const sw = spr.width*PS*0.32;
   ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(x - sw, y - 3, sw*2, 6);
@@ -1349,9 +1454,9 @@ function updateUI(){
   for (const b of $('cards').children){
     const k = b.dataset.k; if (!k || b.classList.contains('locked')) continue;
     const d = UNITS[k];
-    b.querySelector('.cd').style.height = (G.cds[k]/d.cd*100) + '%';
-    b.classList.toggle('poor', G.sun < d.cost);
-    b.classList.toggle('ready', G.sun >= d.cost && G.cds[k] <= 0);
+    b.querySelector('.cd').style.height = (G.cds[k]/unitCd(k)*100) + '%';
+    b.classList.toggle('poor', G.sun < unitCost(k));
+    b.classList.toggle('ready', G.sun >= unitCost(k) && G.cds[k] <= 0);
   }
   $('sk_water').querySelector('.cd').style.height = (G.skill.water/waterCd()*100)+'%';
   $('sk_compost').querySelector('.cd').style.height = (G.skill.compost/compostCd()*100)+'%';
@@ -1389,13 +1494,14 @@ function attachTip(el, fn){
 const pct = v => Math.round(v*100);
 attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들 체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
 attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져 범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
-attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +3/초, 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
+attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +2/초, 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
 attachTip($('sk_speed'), () => `<b>▶▶ 2배속</b>게임 속도를 두 배로 빠르게<small>한 번 더 누르면 원래대로</small>`);
 attachTip($('sk_pause'), () => `<b>Ⅱ 일시정지</b>잠깐 멈추고 메뉴 열기<small>단축키 P</small>`);
 function unitTip(k){
   const d = UNITS[k], st = unitStats(k);
   const role = d.proj ? (d.splash ? '원거리 · 범위 공격' : '원거리 공격') : (d.splash ? '근거리 · 범위 공격' : '근거리 공격');
-  return `<b>${d.name}</b>${d.desc}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em> · ${role}<small>햇빛 ${d.cost} · 다시 부르기 ${d.cd}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5) · ◆유니크 1.5% (×2.2)</small>`;
+  const tr = traitOf(k), tn = tr ? `<br>특성: <em>${TRAITS[k][tr].name}</em> — ${TRAITS[k][tr].desc}` : '', aw = SAVE.tree[k] && SAVE.tree[k].awake ? ' · <em>각성</em>' : '';
+  return `<b>${d.name}${aw}</b>${d.desc}${tn}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em> · ${role}<small>햇빛 ${unitCost(k)} · 다시 부르기 ${Math.round(unitCd(k)*10)/10}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5) · ◆유니크 1.5% (×2.2)</small>`;
 }
 
 // ---------- 입력 ----------
@@ -1485,7 +1591,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // 테스트용 훅
-window.__bori = { startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
+window.__bori = { toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
 (document.fonts && document.fonts.load ? document.fonts.load(`20px "Jua"`).catch(()=>{}) : Promise.resolve()).finally(() => {});
 toTitle();
 requestAnimationFrame(loop);
