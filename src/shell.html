@@ -133,17 +133,25 @@ html.portrait #title.ov{padding-top:calc(var(--ch, 60vh)*0.42)}
 html.portrait #ending.ov{padding-top:calc(var(--ch, 60vh)*0.1)}
 html.portrait #muteBtn{top:calc(var(--ch, 60vh) - 40px) !important}
 html.portrait #cards{grid-template-columns:repeat(3,1fr);gap:6px}
-html.portrait .card{min-height:0;padding:3px 2px;gap:0}
-html.portrait .cname{font-size:11px}
-html.portrait .ccost{font-size:12px}
+html.portrait .card{min-height:104px;padding:6px 2px;gap:2px}
+html.portrait .cname{font-size:13px}
+html.portrait .ccost{font-size:15px}
+html.portrait #cards{gap:8px}
 html.portrait #hud{margin-top:6px;gap:6px}
 html.portrait body{min-height:100dvh}
 html.portrait #ctrl{gap:6px}
-html.portrait .mv{width:56px;flex:0 0 56px;font-size:26px;min-height:56px;padding:0}
-html.portrait #skills{min-width:0;gap:5px}
-html.portrait .sk{min-width:0;padding:2px}
-html.portrait .sk.mini{min-width:0;flex:0 0 38px;font-size:14px}
-html.portrait .sk{min-height:56px}
+html.portrait #ctrl{display:none}
+/* 맵 위 겹침 버튼 (세로 전투 중에만) */
+html.portrait #skills, html.portrait #mvL, html.portrait #mvR{display:none}
+html.portrait.inbattle #skills{display:flex;position:absolute;z-index:4;left:6px;right:6px;top:calc(var(--ch, 60vh)*0.19);gap:6px}
+html.portrait.inbattle #skills .sk{flex:1;min-width:0;min-height:48px;padding:2px;background:rgba(255,246,224,.92)}
+html.portrait.inbattle #skills .sk.mini{flex:0 0 46px;font-size:15px}
+html.portrait.inbattle #skills .sk .sic{width:36px;height:36px}
+html.portrait.inbattle #mvL, html.portrait.inbattle #mvR{display:flex;align-items:center;justify-content:center;position:absolute;z-index:4;top:calc(var(--ch, 60vh) - 74px);width:64px;height:64px;font-size:28px;padding:0;opacity:.78}
+html.portrait.inbattle #mvL{left:8px}
+html.portrait.inbattle #mvR{right:8px}
+html.portrait.inbattle #muteBtn{display:none}
+html.portrait #pMute{background:#fff}
 html.portrait .sk .sic{width:40px;height:40px}
 @media (max-width:700px){
   #wrap{padding:6px}

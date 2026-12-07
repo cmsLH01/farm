@@ -77,7 +77,7 @@ let G = null, TALK = null, speed = 1;
 const keys = { left:false, right:false };
 
 function show(id, on){ $(id).classList.toggle('on', on); }
-function hideAll(){ ['title','map','shop','result','pause','talkBox','hud','ending'].forEach(id => show(id,false)); }
+function hideAll(){ ['title','map','shop','result','pause','talkBox','hud','ending'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
 
 // ---------- 아이콘 ----------
 function iconCanvas(art, size=84, bg){
@@ -279,7 +279,7 @@ function unitStats(k){
 function heroStats(){ const m = lvMul('hero'); return { hp: HERO_BASE.hp*m, atk: HERO_BASE.atk*m }; }
 
 function startBattle(si){
-  hideAll(); mode = 'battle'; SFX.music('battle');
+  hideAll(); mode = 'battle'; SFX.music('battle'); document.documentElement.classList.add('inbattle');
   const st = STAGES[si]; sceneTime = st.time;
   const hs = heroStats();
   const sunLv = SAVE.lv.sun || 1;
@@ -311,7 +311,7 @@ function buildCards(){
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
     if (!locked){
-      b.appendChild(iconCanvas(d.art, PORTRAIT ? 42 : 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
+      b.appendChild(iconCanvas(d.art, PORTRAIT ? 54 : 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
       const info = document.createElement('div'); info.className = 'cinfo';
       info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${d.cost}</span>`;
       b.appendChild(info);
@@ -627,7 +627,7 @@ function endBattle(win){
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
     $('resNext').onclick = () => { show('result', false); if (first) startTalk(STAGES[si].outro, si === STAGES.length-1 ? 'morning' : STAGES[si].time, si === STAGES.length-1 ? toEnding : toMap); else toMap(); };
-    show('result', true); mode = 'result';
+    show('result', true); mode = 'result'; document.documentElement.classList.remove('inbattle');
   }, win ? 900 : 700);
 }
 $('resRetry').onclick = () => { show('result', false); startBattle(G.si); };
@@ -936,7 +936,7 @@ function drawHUD(){
   ctx.fillStyle = '#ff7a5a'; for (const e of G.enemies) ctx.fillRect(ix + e.x/WORLD*iw - 1.5, e.boss?iy-2:iy+1, e.boss?5:3, e.boss?12:6);
   if (h.dead <= 0){ ctx.fillStyle = '#ffd24a'; ctx.fillRect(ix + h.x/WORLD*iw - 3, iy+1, 6, 6); }
   // 보스 바
-  const by = PORTRAIT ? 120 : 64;
+  const by = PORTRAIT ? 212 : 64;
   if (G.boss){
     const b = G.boss, bw = PORTRAIT ? W - 16 : 400;
     panel(W/2 - bw/2, by, bw, 40);
@@ -949,18 +949,18 @@ function drawHUD(){
   }
   if (G.banner) drawBanner(G.banner);
   if (G.si === 0 && G.time < 40) drawTutorial();
-  if (speed > 1){ ctx.textAlign='left'; ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffe066'; ctx.fillText('▶▶ 2배속', 12, PORTRAIT ? 176 : 136); }
+  if (speed > 1){ ctx.textAlign='left'; ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffe066'; ctx.fillText('▶▶ 2배속', 12, PORTRAIT ? 206 : 136); }
 }
 function drawTutorial(){
   const t = G.time, bob = Math.sin(T*6)*6;
   let msg = null, ax = 0, ay = 0;
   if (G.allies.length < 2 && t > 2.2) { msg = PORTRAIT ? '아래 카드를 눌러 새싹콩을 불러요!' : '아래 카드를 눌러 새싹콩을 불러요! (숫자키 1)'; ax = PORTRAIT ? W*0.18 : 130; ay = H - 2; }
   else if (t > 2.2 && t < 26 && G.hero.x < 420) { msg = PORTRAIT ? '◀ ▶ 또는 화면을 눌러 보리를 앞으로!' : '◀ ▶ (A D) 로 보리를 앞으로! 보리 곁의 친구들은 힘이 세져요'; ax = G.hero.x - G.camX; ay = GROUND - 74; }
-  else if (t >= 26) { msg = PORTRAIT ? '햇빛이 넉넉하면 「햇빛 강화」!' : '햇빛이 넉넉하면 「햇빛 강화」(E)로 더 빨리 모아요'; ax = PORTRAIT ? W*0.5 : 640; ay = H - 2; }
+  else if (t >= 26) { msg = PORTRAIT ? '햇빛이 넉넉하면 위쪽 「햇빛」 버튼!' : '햇빛이 넉넉하면 「햇빛 강화」(E)로 더 빨리 모아요'; ax = PORTRAIT ? W*0.5 : 640; ay = PORTRAIT ? 330 : H - 2; }
   if (!msg) return;
   ctx.save();
   ctx.font = `${PORTRAIT ? 15 : 17}px ${FONT}`; const w = ctx.measureText(msg).width + 36;
-  const bx = W/2 - w/2, by = PORTRAIT ? 176 : 150;
+  const bx = W/2 - w/2, by = PORTRAIT ? 262 : 150;
   ctx.fillStyle = '#fff8e6'; ctx.strokeStyle = ART.OL; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(bx, by + bob*0.3, w, 38, 19); ctx.fill(); ctx.stroke();
   ctx.fillStyle = ART.OL; ctx.textAlign = 'center'; ctx.fillText(msg, bx + w/2, by + 25 + bob*0.3);
@@ -973,7 +973,7 @@ function drawBanner(b){
   const a = k < 0.12 ? k/0.12 : k > 0.85 ? (1-k)/0.15 : 1;
   const slide = k < 0.12 ? (1 - k/0.12) * -60 : 0;
   const hw = Math.min(300, W/2 - 16);
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(W/2 + slide*4, PORTRAIT ? 260 : 210);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W/2 + slide*4, PORTRAIT ? 320 : 210);
   ctx.fillStyle = b.boss ? '#c8432a' : '#4a3020';
   ctx.beginPath(); ctx.moveTo(-hw,-34); ctx.lineTo(hw,-34); ctx.lineTo(hw-30,0); ctx.lineTo(hw,34); ctx.lineTo(-hw,34); ctx.lineTo(-hw+30,0); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#fff3d8'; ctx.lineWidth = 3; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(-hw+20,-26); ctx.lineTo(hw-20,-26); ctx.moveTo(-hw+20,26); ctx.lineTo(hw-20,26); ctx.stroke(); ctx.setLineDash([]);
@@ -1135,6 +1135,14 @@ $('pRetry').onclick = () => { show('pause', false); startBattle(G.si); };
 $('pMap').onclick = () => { show('pause', false); G = null; toMap(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.state === 'play' && mode === 'battle') togglePause(); });
 
+// ---------- 세로 화면: 스킬·이동 버튼을 맵 위에 겹치기 ----------
+if (PORTRAIT){
+  const stage = $('stage');
+  stage.appendChild($('skills')); stage.appendChild($('mvL')); stage.appendChild($('mvR'));
+  const pm = document.createElement('button'); pm.id = 'pMute'; pm.textContent = '소리 끄기/켜기';
+  pm.onclick = () => { SFX.setMuted(!SFX.muted); syncMute(); };
+  $('pause').querySelector('.rbtns').appendChild(pm);
+}
 // ---------- 세로 화면: 화면 높이에 맞추기 ----------
 function fitPortrait(){
   if (!PORTRAIT) return;
