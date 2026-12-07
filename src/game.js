@@ -54,6 +54,8 @@ const ENEMIES = {
 const SC = 1.32;
 const HERO_BASE = { hp:340, atk:16, range:48, rate:0.6, speed:150, aura:170, respawn:6, ad:0.3, scale:0.95 };
 const SUN_UP_COST = [50,90,140,200,270];
+const KILL_REWARD_MUL = 0.5; // 처치 보상 배율
+const killReward = d => Math.max(1, Math.round(d.reward * KILL_REWARD_MUL));
 
 // ---------- 저장 ----------
 const store = {
@@ -360,7 +362,7 @@ function startBattle(si){
   show('hud', true);
 }
 const sunMax = () => 100 + G.sunLv*60 + (G.sunBase-1)*20;
-const sunRegen = () => 5 + G.sunLv*2 + (G.sunBase-1)*1;
+const sunRegen = () => 3 + G.sunLv*2 + (G.sunBase-1)*1;
 const waterCd = () => 13 - (SAVE.lv.water-1)*1;
 const waterHeal = () => 0.35 + (SAVE.lv.water-1)*0.07;
 const compostCd = () => 15;
@@ -703,9 +705,9 @@ function update(dt){
   G.allies = G.allies.filter(a => { if (a.hp > 0) return true; G.lostUnits++; SFX.play('die', 0.08); fx({ type:'die', art:a.def.art, side:1, x:a.x, y:a.y, sc:a.def.scale*SC, dur:0.7 }); return false; });
   G.enemies = G.enemies.filter(e => {
     if (e.hp > 0) return true;
-    G.sun = Math.min(sunMax(), G.sun + e.def.reward); G.kills++; SFX.play('coin', 0.07);
+    G.sun = Math.min(sunMax(), G.sun + killReward(e.def)); G.kills++; SFX.play('coin', 0.07);
     fx({ type:'die', art:e.def.art, side:-1, x:e.x, y:e.y, sc:e.def.scale*SC, dur:0.7 });
-    fx({ type:'text', x:e.x, y:e.y - 50, s:'+'+e.def.reward, color:'#ffe066', size:15, dur:0.9, sun:true });
+    fx({ type:'text', x:e.x, y:e.y - 50, s:'+'+killReward(e.def), color:'#ffe066', size:15, dur:0.9, sun:true });
     if (e.boss){ G.bossDead = true; G.boss = null; G.shake = 14; SFX.play('boom'); SFX.music('battle'); G.banner = { text: e.def.name + ' 격파!', sub:'이제 둥지를 부수세요!', t:0, dur:2.2 }; text(e.x, GROUND - 170, e.def.name + ' 격파!', '#fff', 30); fx({ type:'boom', x:e.x, y:GROUND, r:140, dur:0.8 }); }
     return false;
   });
