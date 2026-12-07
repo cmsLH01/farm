@@ -132,7 +132,7 @@ const TRAITS = {
   corn:    { A:{ name:'팝콘 산탄', desc:'한 번에 3발 발사 (한 발당 70% 피해)' },           B:{ name:'버터 탄',   desc:'맞은 적이 2초 동안 느려짐' } },
   onion:   { A:{ name:'눈물 홍수', desc:'공격 범위 +50%' },                              B:{ name:'매운 눈물', desc:'맞은 적이 3초 동안 계속 피해' } },
 };
-const AWAKE = { name:'각성', desc:'체력·공격 +25%, 황금 테두리, 레어·유니크 확률 2배' };
+const AWAKE = { name:'각성', desc:'체력·공격 +25%<br>황금 테두리 · 레어·유니크 확률 2배' };
 const TRAIT_GOLD = 1, AWAKE_GOLD = 1;
 const treeOf = k => (SAVE.tree[k] || (SAVE.tree[k] = { trait:null, awake:false }));
 const traitOf = k => (SAVE.tree[k] && SAVE.tree[k].trait) || null;
@@ -209,12 +209,20 @@ function newGame(){
   startTalk(PROLOGUE, 'morning', () => { SAVE.seenPrologue = true; persist(); goStage(0); });
 }
 // 확인 창: 브라우저 confirm()은 아트팩트·앱 안에서 막혀 있어 게임 안 창으로 대신해요
+// 받침에 따라 조사 고르기 (을/를, 이/가)
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length-1); return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b; };
+// 게임 안 확인창 (제목, 내용, 예 버튼 글자, 예 눌렀을 때 할 일)
+let askYes = null;
+function ask(title, body, yesLabel, onYes, danger=false){
+  $('raTitle').innerHTML = title; $('raBody').innerHTML = body; $('raYes').innerHTML = yesLabel;
+  $('raYes').classList.toggle('go', !danger); askYes = onYes; show('resetAsk', true);
+}
 $('btnNew').onclick = () => {
   if (!SAVE.seenPrologue) return newGame();
-  show('resetAsk', true);
+  ask('처음부터 할까요?', '지금까지의 진행 상황이 모두 지워져요.', '처음부터', newGame, true);
 };
-$('raYes').onclick = () => { show('resetAsk', false); newGame(); };
-$('raNo').onclick = () => show('resetAsk', false);
+$('raYes').onclick = () => { show('resetAsk', false); const f = askYes; askYes = null; if (f) f(); };
+$('raNo').onclick = () => { show('resetAsk', false); askYes = null; };
 $('btnContinue').onclick = toMap;
 
 // ---------- 엔딩 ----------
@@ -285,9 +293,11 @@ function renderShop(){
   const btn = (label, ok, fn) => { const b2 = document.createElement('button'); b2.className = 'buy'; b2.innerHTML = label; b2.disabled = !ok; b2.onclick = fn; return b2; };
   // 1) 기본 강화
   const u0 = UPGRADES.find(u => u.key === k), cost = upCost(u0), max = lv >= 5;
-  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-d">체력·공격 +15%씩 (Lv3에서 특성, Lv5에서 각성)</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
+  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-d">체력·공격 +15%씩<br>Lv3에서 특성 · Lv5에서 각성</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
   n1.prepend(iconCanvas(d.art, 52));
-  n1.appendChild(btn(max ? '최대' : `<span class="seedico"></span>${cost}`, !max && SAVE.seeds >= cost, () => { SAVE.seeds -= cost; SAVE.lv[k] = lv+1; persist(); renderShop(); }));
+  n1.appendChild(btn(max ? '최대' : `<span class="seedico"></span>${cost}`, !max && SAVE.seeds >= cost, () => ask(
+    `${d.name} 강화할까요?`, `Lv.${lv} → Lv.${lv+1}<br>체력·공격 +15%<br><small>씨앗 ${cost}개를 써요 (남은 씨앗 ${SAVE.seeds}개)</small>`, '강화',
+    () => { if (SAVE.seeds < cost) return; SAVE.seeds -= cost; SAVE.lv[k] = lv+1; persist(); renderShop(); })));
   el.appendChild(n1);
   el.appendChild(node('link', ''));
   // 2) 특성 A / B
@@ -298,7 +308,9 @@ function renderShop(){
     if (lv < 3) n.appendChild(btn('Lv3 필요', false));
     else if (picked) n.appendChild(btn('사용 중', false));
     else if (other) n.appendChild(btn(`바꾸기 (무료)`, true, () => { tr.trait = side; persist(); renderShop(); }));
-    else n.appendChild(btn(`선택 <span class="goldico"></span>${TRAIT_GOLD}`, SAVE.gold >= TRAIT_GOLD, () => { SAVE.gold -= TRAIT_GOLD; tr.trait = side; persist(); renderShop(); }));
+    else n.appendChild(btn(`선택 <span class="goldico"></span>${TRAIT_GOLD}`, SAVE.gold >= TRAIT_GOLD, () => ask(
+      `특성 「${t.name}」${josa(t.name,'을','를')} 배울까요?`, `${t.desc}<br><small>황금 씨앗 ${TRAIT_GOLD}개를 써요 (남은 황금 씨앗 ${SAVE.gold}개)<br>나중에 반대쪽 특성으로 무료로 바꿀 수 있어요</small>`, '배우기',
+      () => { if (SAVE.gold < TRAIT_GOLD) return; SAVE.gold -= TRAIT_GOLD; tr.trait = side; persist(); renderShop(); })));
     row.appendChild(n);
   }
   el.appendChild(row);
@@ -307,7 +319,9 @@ function renderShop(){
   const na = node('awake' + (tr.awake ? ' picked' : '') + (lv < 5 ? ' locked' : ''), `<div class="tn-h">${tr.awake ? '✔ ' : ''}★ ${AWAKE.name}</div><div class="tn-d">${AWAKE.desc}</div>`);
   if (tr.awake) na.appendChild(btn('각성 완료', false));
   else if (lv < 5) na.appendChild(btn('Lv5 필요', false));
-  else na.appendChild(btn(`각성 <span class="goldico"></span>${AWAKE_GOLD}`, SAVE.gold >= AWAKE_GOLD, () => { SAVE.gold -= AWAKE_GOLD; tr.awake = true; persist(); renderShop(); }));
+  else na.appendChild(btn(`각성 <span class="goldico"></span>${AWAKE_GOLD}`, SAVE.gold >= AWAKE_GOLD, () => ask(
+    `${d.name} 각성할까요?`, `${AWAKE.desc}<br><small>황금 씨앗 ${AWAKE_GOLD}개를 써요 (남은 황금 씨앗 ${SAVE.gold}개)</small>`, '각성',
+    () => { if (SAVE.gold < AWAKE_GOLD) return; SAVE.gold -= AWAKE_GOLD; tr.awake = true; persist(); renderShop(); })));
   el.appendChild(na);
 }
 function renderEtc(el){
@@ -360,15 +374,15 @@ function heroPreview(size){
 }
 function renderEquip(el){
   const top = document.createElement('div'); top.className = 'eqtop';
-  top.appendChild(heroPreview(120));
+  top.appendChild(heroPreview(100));
   const tip = document.createElement('div'); tip.className = 'eqnote';
-  tip.innerHTML = `<b>보리 장비</b><span>10스테이지(호박 세트)·20스테이지(양파 세트) 보스를 이길 때마다 아직 없는 장비 1개가 무작위로 나와요. 칸마다 1개씩 낄 수 있고, 끼면 보리 모습이 바뀌어요.</span>`;
+  tip.innerHTML = `<b>보리 장비</b><span>10스테이지 → 호박 세트<br>20스테이지 → 양파 세트</span><span>보스를 이길 때마다<br>없는 장비 1개가 나와요.<br>끼면 보리 모습이 바뀌어요.</span>`;
   top.appendChild(tip); el.appendChild(top);
   for (const sl of EQ_SLOTS){
     const row = document.createElement('div'); row.className = 'eqrow';
     const cur = SAVE.equip[sl.k];
     const head = document.createElement('div'); head.className = 'eqh';
-    head.innerHTML = `<b>${sl.name}</b><span>${cur ? EQ_SETS[cur].items[sl.k] + ' · ' + EQ_DESC[sl.k](EQ_SETS[cur].val[sl.k]) : '착용 안 함'}</span>`;
+    head.innerHTML = `<b>${sl.name}</b><span>${cur ? EQ_SETS[cur].items[sl.k] + '<br>' + EQ_DESC[sl.k](EQ_SETS[cur].val[sl.k]) : '착용 안 함'}</span>`;
     row.appendChild(head);
     const opts = document.createElement('div'); opts.className = 'eqopts';
     for (const s of Object.keys(EQ_SETS)){
@@ -389,7 +403,7 @@ function renderEquip(el){
   }
 }
 $('shopBack').onclick = toMap;
-$('shopReset').onclick = () => { resetTree(); renderShop(); };
+$('shopReset').onclick = () => ask('강화를 초기화할까요?', '찍은 강화·특성·각성을 모두 되돌려요.<br>쓴 씨앗과 황금 씨앗은 전부 돌려받아요.', '초기화', () => { resetTree(); renderShop(); }, true);
 
 // ---------- 대화 ----------
 function startTalk(lines, time, done, title){
@@ -898,7 +912,7 @@ function endBattle(win){
     const rr = G.rare.shiny + G.rare.legend ? `<br>★레어 ${G.rare.shiny} · ◆유니크 ${G.rare.legend}` : '';
     const dropHtml = drop ? `<div class="drop"><canvas id="dropIco" width="72" height="72"></canvas><div><b>장비 획득!</b><br>${EQ_SETS[drop.set].items[drop.slot]}<br><small>${EQ_DESC[drop.slot](EQ_SETS[drop.set].val[drop.slot])}</small></div></div>`
       : eqSet ? `<div class="drop"><div><b>${EQ_SETS[eqSet].name} 세트를 모두 모았어요!</b></div></div>` : '';
-    $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small><br>${seeds ? `<span class="seedico"></span> 씨앗 +1 (★★★ 첫 달성)` : stars ? `<small>★★★를 처음 받으면 씨앗 +1</small>` : ''}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}${dropHtml}`;
+    $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small>${seeds ? `<br><span class="seedico"></span> 씨앗 +1 (★★★ 첫 달성)` : stars ? `<br><small>★★★를 처음 받으면 씨앗 +1</small>` : ''}${goldGain ? `<br><span class="goldico"></span> 황금 씨앗 +${goldGain} (보스 첫 클리어)` : ''}${dropHtml}`;
     if (drop) drawEqIcon($('dropIco'), drop.set, drop.slot);
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
@@ -1630,6 +1644,7 @@ function showTip(el, html){
 }
 function hideTip(){ tipEl.classList.remove('on'); }
 function attachTip(el, fn){
+  el.__tipFn = fn;
   let timer = null;
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return;
@@ -1648,16 +1663,17 @@ function attachTip(el, fn){
 let tipAuto = null;
 new MutationObserver(() => { clearTimeout(tipAuto); if (tipEl.classList.contains('on') && !lpBlock()) tipAuto = setTimeout(hideTip, 3000); }).observe(tipEl, { attributes:true, attributeFilter:['class'] });
 const pct = v => Math.round(v*100);
-attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들 체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
-attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져 범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
-attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +2/초, 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
+attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들<br>체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
+attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져요<br>범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
+attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +2/초<br>햇빛 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
 attachTip($('sk_speed'), () => `<b>▶▶ 2배속</b>게임 속도를 두 배로 빠르게<small>한 번 더 누르면 원래대로</small>`);
 attachTip($('sk_pause'), () => `<b>Ⅱ 일시정지</b>잠깐 멈추고 메뉴 열기<small>단축키 P</small>`);
 function unitTip(k){
   const d = UNITS[k], st = unitStats(k);
   const role = d.proj ? (d.splash ? '원거리 · 범위 공격' : '원거리 공격') : (d.splash ? '근거리 · 범위 공격' : '근거리 공격');
   const tr = traitOf(k), tn = tr ? `<br>특성: <em>${TRAITS[k][tr].name}</em> — ${TRAITS[k][tr].desc}` : '', aw = SAVE.tree[k] && SAVE.tree[k].awake ? ' · <em>각성</em>' : '';
-  return `<b>${d.name}${aw}</b>${d.desc}${tn}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em> · ${role}<small>햇빛 ${unitCost(k)} · 다시 부르기 ${Math.round(unitCd(k)*10)/10}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5) · ◆유니크 1.5% (×2.2)</small>`;
+  const tn2 = tr ? `<br>특성 <em>${TRAITS[k][tr].name}</em><br>${TRAITS[k][tr].desc}` : '';
+  return `<b>${d.name}${aw}</b>${d.desc}<br>${role}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em>${tn2}<small>햇빛 ${unitCost(k)} · 다시 부르기 ${Math.round(unitCd(k)*10)/10}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5)<br>◆유니크 1.5% (×2.2)</small>`;
 }
 
 // ---------- 입력 ----------
@@ -1747,7 +1763,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // 테스트용 훅
-window.__bori = { sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
+window.__bori = { showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
 (document.fonts && document.fonts.load ? document.fonts.load(`20px "Jua"`).catch(()=>{}) : Promise.resolve()).finally(() => {});
 toTitle();
 requestAnimationFrame(loop);

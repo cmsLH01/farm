@@ -9,7 +9,7 @@
 <style>
 :root{ --ol:#4a3020; --wood:#8a5a36; --wood2:#6e4426; --cream:#fff6e0; --paper:#fdf3dc; --ink:#4a3020; --leaf:#7cc95a; --sun:#ffc93c; --red:#e8664a; }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;background:#3a2818 radial-gradient(circle at 50% 0,#5a3e26,#2e1e12);color:var(--ink);
+body{margin:0;min-height:100vh;word-break:keep-all;overflow-wrap:break-word;background:#3a2818 radial-gradient(circle at 50% 0,#5a3e26,#2e1e12);color:var(--ink);
   font-family:"Galmuri11","Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
 #wrap{width:100%;max-width:1000px;padding:10px}
 #stage{position:relative;border-radius:0;overflow:hidden;border:6px solid var(--ol);box-shadow:0 6px 0 #1e120a, 0 12px 30px rgba(0,0,0,.4)}
@@ -140,7 +140,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #shopList.eq{display:flex;flex-direction:column;gap:8px}
 .eqtop{display:flex;gap:10px;align-items:center;background:#fff;border:4px solid var(--ol);padding:8px;box-shadow:0 4px 0 var(--ol)}
 .eqtop canvas{border:3px solid var(--ol);flex:none}
-.eqnote{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.35}
+.eqnote{display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.4;min-width:0}
 .eqnote b{font-size:18px;font-weight:400}
 .eqrow{display:flex;align-items:center;gap:8px;background:#fff;border:4px solid var(--ol);padding:6px 8px;box-shadow:0 4px 0 var(--ol)}
 .eqh{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.3}
@@ -158,7 +158,12 @@ html.portrait #shopList.etc{grid-template-columns:1fr}
 /* 일시정지 */
 #pause,#resetAsk{background:rgba(40,25,12,.55)}
 #resetAsk .paper{text-align:center}
-#resetAsk h2{margin:0 0 8px;font-weight:400;font-size:26px}
+#resetAsk h2{margin:0 0 8px;font-weight:400;font-size:24px}
+#resetAsk{z-index:9}
+#resetAsk .paper{max-width:330px}
+#resetAsk p{line-height:1.5}
+#raYes{background:#f08a6a}
+#raYes.go{background:#8ee06a}
 #pause .paper{text-align:center}
 #pause h2{margin:0 0 12px;font-weight:400;font-size:28px}
 /* 전투 HUD */
@@ -292,9 +297,9 @@ html.portrait .sk .sic{width:40px;height:40px}
 
     <div class="ov" id="resetAsk">
       <div class="paper">
-        <h2>처음부터 할까요?</h2>
-        <p style="margin:0 0 14px">지금까지의 진행 상황이 모두 지워져요.</p>
-        <div class="rbtns"><button id="raYes" style="background:#f08a6a">처음부터</button><button id="raNo">취소</button></div>
+        <h2 id="raTitle">처음부터 할까요?</h2>
+        <p id="raBody" style="margin:0 0 14px">지금까지의 진행 상황이 모두 지워져요.</p>
+        <div class="rbtns"><button id="raYes">처음부터</button><button id="raNo">취소</button></div>
       </div>
     </div>
 
