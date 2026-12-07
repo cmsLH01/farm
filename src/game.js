@@ -591,6 +591,7 @@ function damage(t, d, src){
     if (Math.random() < eqVal('shield')){ fx({ type:'num', x:t.x, y:t.y - 70, s:'막기!', dur:0.6, col:'#bfe8ff' }); return; }
     d *= 1 - eqVal('armor');
   }
+  if (t.dizzy > 0) d *= 1.5;
   t.hp -= d; t.flash = 0.1;
   if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
   if (!t.isBuilding){
@@ -660,6 +661,7 @@ function stepUnit(u, dt){
   if (u.dotT > 0){ u.dotT -= dt; u.hp -= u.dotDps*dt; if (Math.random() < dt*4) fx({ type:'puff', x:u.x + rand(-8,8), y:u.y - 30, dur:0.5, col:'#c8a0ff' }); }
   if (u.slowT > 0) u.slowT -= dt;
   if (u.dash > 0) u.dash -= dt;
+  if (u.dizzy > 0) u.dizzy -= dt;
   if (u.stun > 0){ u.stun -= dt; u.moving = false; return; }
   if (u.boss && bossAI(u, dt)) return;
   if (u.a > 0){
@@ -687,6 +689,9 @@ function bossAI(u, dt){
         for (const f of alliesAndHero()) if (Math.abs(f.x - u.x) < 85) damage(f, 55*m);
         text(u.x, GROUND - 150, '땅굴 습격!', '#ffcf6a', 22);
         u.bt = 9;
+        // 튀어나온 직후 2초 기절: 받는 피해 +50% — 공략 타이밍
+        u.stun = 2; u.dizzy = 2; u.a = 0;
+        setTimeout(() => { if (G && u.hp > 0) text(u.x, GROUND - 190, '어질어질! 지금이 기회!', '#fff07a', 20); }, 350);
       }
       return true;
     }
@@ -1058,6 +1063,10 @@ function drawUnit(u, camX){
       ctx.fillStyle = i%2 ? '#c070ff' : '#ff4a6a'; ctx.fillRect(px, py, PS*2, PS*2); }
   }
   u._top = y + spr.offY*PS;
+  if (u.dizzy > 0){ // 기절 별
+    for (let i=0;i<3;i++){ const a = T*6 + i*2.09, sx = snap(x + Math.cos(a)*spr.width*0.9), sy = snap(u._top - 6 + Math.sin(a)*8);
+      ctx.fillStyle = '#ffe14a'; ctx.fillRect(sx - PS, sy, PS*3, PS); ctx.fillRect(sx, sy - PS, PS, PS*3); }
+  }
   if (u.var){ // 반짝이 파티클
     const v = VARIANTS[u.var], ph = T*4 + u.seed;
     for (let i=0;i<(u.var==='legend'?3:2);i++){ const a = ph + i*2.1; if (Math.sin(a*1.7) < 0.2) continue;
