@@ -1780,6 +1780,7 @@ function hit(t, dmg, splash, side, kb){
 }
 
 function summonBoss(){
+  if (!G || !G.st.boss || G.bossSpawned) return;
   G.bossSpawned = true; SFX.play('boss'); SFX.music('boss');
   G.banner = { text: ENEMIES[G.st.boss].name, sub:'보스 등장!', t:0, dur:2.4, boss:true };
   const b = spawnEnemy(G.st.boss, G.nest.x - 70);
