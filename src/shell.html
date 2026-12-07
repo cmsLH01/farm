@@ -140,7 +140,9 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html.portrait .trow{grid-template-columns:1fr}
 html.portrait #shopList.etc{grid-template-columns:1fr}
 /* 일시정지 */
-#pause{background:rgba(40,25,12,.55)}
+#pause,#resetAsk{background:rgba(40,25,12,.55)}
+#resetAsk .paper{text-align:center}
+#resetAsk h2{margin:0 0 8px;font-weight:400;font-size:26px}
 #pause .paper{text-align:center}
 #pause h2{margin:0 0 12px;font-weight:400;font-size:28px}
 /* 전투 HUD */
@@ -201,7 +203,7 @@ html.portrait .sk .sic{width:40px;height:40px}
   #title.ov{background:transparent;justify-content:flex-start;align-items:center;padding-top:calc((100vw - 20px)*0.5 + 40px)}
   #ending.ov{background:transparent;padding-top:calc((100vw - 20px)*0.5 + 30px)}
   #map.ov,#shop.ov{padding-top:12px}
-  #result.ov,#pause.ov{align-items:center}
+  #result.ov,#pause.ov,#resetAsk.ov{align-items:center}
   #talkBox{position:relative;left:auto;right:auto;bottom:auto;margin:22px 8px 8px}
   #talkBox .tb{min-height:120px}
   #talkSkip{top:-34px;right:4px}
@@ -265,6 +267,14 @@ html.portrait .sk .sic{width:40px;height:40px}
         <div class="logo"><span class="s">2탄 끝 · TO BE CONTINUED</span><h1>보리 <b>키친</b></h1></div>
         <p>예선·본선 통과! 감자 호박 수프와 콘 치즈 그라탕 완성!<br>8강 이야기는 다음 탄에서 이어져요.</p>
         <button id="endBtn">지도로 돌아가기</button>
+      </div>
+    </div>
+
+    <div class="ov" id="resetAsk">
+      <div class="paper">
+        <h2>처음부터 할까요?</h2>
+        <p style="margin:0 0 14px">지금까지의 진행 상황이 모두 지워져요.</p>
+        <div class="rbtns"><button id="raYes" style="background:#f08a6a">처음부터</button><button id="raNo">취소</button></div>
       </div>
     </div>
 

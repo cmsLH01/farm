@@ -99,7 +99,7 @@ let G = null, TALK = null, speed = 1;
 const keys = { left:false, right:false };
 
 function show(id, on){ $(id).classList.toggle('on', on); }
-function hideAll(){ ['title','map','shop','result','pause','talkBox','hud','ending'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
+function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
 
 // ---------- 아이콘 ----------
 function iconCanvas(art, size=84, bg){
@@ -157,12 +157,17 @@ function toTitle(){
   $('btnNew').textContent = SAVE.seenPrologue ? '처음부터' : '이야기 시작';
   show('title', true);
 }
-$('btnNew').onclick = () => {
-  if (SAVE.seenPrologue && !confirmReset()) return;
+function newGame(){
   SAVE = freshSave(); persist();
   startTalk(PROLOGUE, 'morning', () => { SAVE.seenPrologue = true; persist(); goStage(0); });
+}
+// 확인 창: 브라우저 confirm()은 아트팩트·앱 안에서 막혀 있어 게임 안 창으로 대신해요
+$('btnNew').onclick = () => {
+  if (!SAVE.seenPrologue) return newGame();
+  show('resetAsk', true);
 };
-function confirmReset(){ return window.confirm ? (()=>{ try { return confirm('진행 상황을 지우고 처음부터 시작할까요?'); } catch(e){ return true; } })() : true; }
+$('raYes').onclick = () => { show('resetAsk', false); newGame(); };
+$('raNo').onclick = () => show('resetAsk', false);
 $('btnContinue').onclick = toMap;
 
 // ---------- 엔딩 ----------
