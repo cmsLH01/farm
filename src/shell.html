@@ -174,6 +174,10 @@ html.portrait #shopList.etc{grid-template-columns:1fr}
 .cname{font-size:13px;white-space:nowrap}
 .ccost{font-size:15px;color:#b06a10}
 .ckey{position:absolute;left:7px;top:4px;font-size:12px;opacity:.5}
+.card .ccnt{position:absolute;right:3px;bottom:3px;z-index:2;padding:0 5px;font-size:15px;line-height:20px;background:#4a3020;color:#fff6d0;pointer-events:none}
+.card .ccnt:empty{display:none}
+.card .ccnt.bump{animation:cbump .25s steps(3)}
+@keyframes cbump{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 .card .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(74,48,32,.5);pointer-events:none}
 .card.poor{filter:grayscale(.85) brightness(.9)}
 .card.locked{background:#e8dcc4;justify-content:center}

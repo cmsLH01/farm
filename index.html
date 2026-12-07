@@ -174,6 +174,10 @@ html.portrait #shopList.etc{grid-template-columns:1fr}
 .cname{font-size:13px;white-space:nowrap}
 .ccost{font-size:15px;color:#b06a10}
 .ckey{position:absolute;left:7px;top:4px;font-size:12px;opacity:.5}
+.card .ccnt{position:absolute;right:3px;bottom:3px;z-index:2;padding:0 5px;font-size:15px;line-height:20px;background:#4a3020;color:#fff6d0;pointer-events:none}
+.card .ccnt:empty{display:none}
+.card .ccnt.bump{animation:cbump .25s steps(3)}
+@keyframes cbump{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 .card .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(74,48,32,.5);pointer-events:none}
 .card.poor{filter:grayscale(.85) brightness(.9)}
 .card.locked{background:#e8dcc4;justify-content:center}
@@ -2073,6 +2077,7 @@ function buildCards(){
       info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${unitCost(k)}</span>`;
       b.appendChild(info);
       const ky = document.createElement('span'); ky.className = 'ckey'; ky.textContent = i+1; b.appendChild(ky);
+      const cn = document.createElement('span'); cn.className = 'ccnt'; b.appendChild(cn);
       const cdv = document.createElement('div'); cdv.className = 'cd'; b.appendChild(cdv);
       b.onclick = () => { if (lpBlock()) return; spawnAlly(k); };
       attachTip(b, () => unitTip(k));
@@ -3169,6 +3174,10 @@ function updateUI(){
     b.querySelector('.cd').style.height = (G.cds[k]/unitCd(k)*100) + '%';
     b.classList.toggle('poor', G.sun < unitCost(k));
     b.classList.toggle('ready', G.sun >= unitCost(k) && G.cds[k] <= 0);
+    // 지금 살아 있는 마릿수 (우측 하단)
+    let n = 0; for (const a of G.allies) if (a.kind === k) n++;
+    const cn = b.querySelector('.ccnt'), txt = n ? '×' + n : '';
+    if (cn.textContent !== txt){ cn.textContent = txt; cn.classList.remove('bump'); void cn.offsetWidth; if (n) cn.classList.add('bump'); }
   }
   $('sk_water').querySelector('.cd').style.height = (G.skill.water/waterCd()*100)+'%';
   $('sk_compost').querySelector('.cd').style.height = (G.skill.compost/compostCd()*100)+'%';

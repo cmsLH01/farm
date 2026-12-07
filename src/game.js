@@ -497,6 +497,7 @@ function buildCards(){
       info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${unitCost(k)}</span>`;
       b.appendChild(info);
       const ky = document.createElement('span'); ky.className = 'ckey'; ky.textContent = i+1; b.appendChild(ky);
+      const cn = document.createElement('span'); cn.className = 'ccnt'; b.appendChild(cn);
       const cdv = document.createElement('div'); cdv.className = 'cd'; b.appendChild(cdv);
       b.onclick = () => { if (lpBlock()) return; spawnAlly(k); };
       attachTip(b, () => unitTip(k));
@@ -1593,6 +1594,10 @@ function updateUI(){
     b.querySelector('.cd').style.height = (G.cds[k]/unitCd(k)*100) + '%';
     b.classList.toggle('poor', G.sun < unitCost(k));
     b.classList.toggle('ready', G.sun >= unitCost(k) && G.cds[k] <= 0);
+    // 지금 살아 있는 마릿수 (우측 하단)
+    let n = 0; for (const a of G.allies) if (a.kind === k) n++;
+    const cn = b.querySelector('.ccnt'), txt = n ? '×' + n : '';
+    if (cn.textContent !== txt){ cn.textContent = txt; cn.classList.remove('bump'); void cn.offsetWidth; if (n) cn.classList.add('bump'); }
   }
   $('sk_water').querySelector('.cd').style.height = (G.skill.water/waterCd()*100)+'%';
   $('sk_compost').querySelector('.cd').style.height = (G.skill.compost/compostCd()*100)+'%';
