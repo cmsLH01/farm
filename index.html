@@ -1634,10 +1634,10 @@ const ENEMIES = {
   rat:      { name:'들쥐 도둑',   art:'rat',      hp:100,  atk:16, range:30,  speed:70, rate:0.9, scale:0.85, reward:9,   ad:0.3 },
   magpie:   { name:'까치 졸개',   art:'magpie',   hp:68,   atk:12, range:170, speed:55, rate:1.7, scale:0.9,  reward:9,   ad:0.4, proj:'acorn' },
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
-  mole:     { name:'두더지 장군 굴파', art:'mole', hp:1500, atk:30, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
-  crow:     { name:'깍대장',      art:'crow',     hp:2150, atk:24, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
-  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1550, atk:29, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
-  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2150, atk:22, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
+  mole:     { name:'두더지 장군 굴파', art:'mole', hp:1700, atk:33, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
+  crow:     { name:'깍대장',      art:'crow',     hp:2425, atk:26, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
+  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1750, atk:32, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
+  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2425, atk:24, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
   weedking: { name:'잡초대왕',    art:'weedking', hp:3200, atk:32, range:90, speed:14, rate:1.7, scale:1.0,  reward:300, ad:0.6, splash:70, boss:true },
 };
 const SC = 1.32;
@@ -1689,7 +1689,7 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:2, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:3, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
 SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
 // 스킬 3종(회복·폭탄·햇빛+)은 강화 없음: 항상 기본 효과
@@ -1704,8 +1704,9 @@ function resetTree(){   // 무료 초기화: 쓴 씨앗·황금 씨앗을 모두
   SAVE.seeds = grantedSeeds(); SAVE.gold = grantedGold();
   persist();
 }
-if (SAVE.econ !== 2){ resetTree(); SAVE.econ = 2; persist(); }
+// 규칙이 바뀌면 한 번 자동 초기화 (v3: 각성 = Lv5 + 특성 + 황금 씨앗 3개)
 const persist = () => store.set('bori3_save', SAVE);
+if (SAVE.econ !== 3){ resetTree(); SAVE.econ = 3; persist(); }
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
 const UPGRADES = [
@@ -1722,7 +1723,7 @@ const TRAITS = {
   onion:   { A:{ name:'눈물 홍수', desc:'공격 범위 +50%' },                              B:{ name:'매운 눈물', desc:'맞은 적이 3초 동안 계속 피해' } },
 };
 const AWAKE = { name:'각성', desc:'체력·공격 +25%<br>황금 테두리 · 레어·유니크 확률 2배' };
-const TRAIT_GOLD = 1, AWAKE_GOLD = 1;
+const TRAIT_GOLD = 1, AWAKE_GOLD = 3;   // 각성은 마지막 단계: Lv5 + 특성 필요
 const treeOf = k => (SAVE.tree[k] || (SAVE.tree[k] = { trait:null, awake:false }));
 const traitOf = k => (SAVE.tree[k] && SAVE.tree[k].trait) || null;
 const unitCost = k => UNITS[k].cost - (k === 'sprout' && traitOf(k) === 'A' ? 5 : 0);
@@ -1882,7 +1883,7 @@ function renderShop(){
   const btn = (label, ok, fn) => { const b2 = document.createElement('button'); b2.className = 'buy'; b2.innerHTML = label; b2.disabled = !ok; b2.onclick = fn; return b2; };
   // 1) 기본 강화
   const u0 = UPGRADES.find(u => u.key === k), cost = upCost(u0), max = lv >= 5;
-  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-d">체력·공격 +15%씩<br>Lv3에서 특성 · Lv5에서 각성</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
+  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-d">체력·공격 +15%씩<br>Lv3에서 특성 · Lv5 + 특성 후 각성</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
   n1.prepend(iconCanvas(d.art, 52));
   n1.appendChild(btn(max ? '최대' : `<span class="seedico"></span>${cost}`, !max && SAVE.seeds >= cost, () => ask(
     `${d.name} 강화할까요?`, `Lv.${lv} → Lv.${lv+1}<br>체력·공격 +15%<br><small>씨앗 ${cost}개를 써요 (남은 씨앗 ${SAVE.seeds}개)</small>`, '강화',
@@ -1905,9 +1906,10 @@ function renderShop(){
   el.appendChild(row);
   el.appendChild(node('link', ''));
   // 3) 각성
-  const na = node('awake' + (tr.awake ? ' picked' : '') + (lv < 5 ? ' locked' : ''), `<div class="tn-h">${tr.awake ? '✔ ' : ''}★ ${AWAKE.name}</div><div class="tn-d">${AWAKE.desc}</div>`);
+  const na = node('awake' + (tr.awake ? ' picked' : '') + (lv < 5 || !tr.trait ? ' locked' : ''), `<div class="tn-h">${tr.awake ? '✔ ' : ''}★ ${AWAKE.name}</div><div class="tn-d">${AWAKE.desc}</div>`);
   if (tr.awake) na.appendChild(btn('각성 완료', false));
   else if (lv < 5) na.appendChild(btn('Lv5 필요', false));
+  else if (!tr.trait) na.appendChild(btn('특성 먼저', false));
   else na.appendChild(btn(`각성 <span class="goldico"></span>${AWAKE_GOLD}`, SAVE.gold >= AWAKE_GOLD, () => ask(
     `${d.name} 각성할까요?`, `${AWAKE.desc}<br><small>황금 씨앗 ${AWAKE_GOLD}개를 써요 (남은 황금 씨앗 ${SAVE.gold}개)</small>`, '각성',
     () => { if (SAVE.gold < AWAKE_GOLD) return; SAVE.gold -= AWAKE_GOLD; tr.awake = true; persist(); renderShop(); })));
@@ -2289,7 +2291,7 @@ function bossAI(u, dt){
       if (u.digT >= 1.4){
         u.digging = false; u.hidden = false; G.shake = 9;
         fx({ type:'dirt', x:u.x, y:GROUND, dur:0.8 });
-        for (const f of alliesAndHero()) if (Math.abs(f.x - u.x) < 85) damage(f, 46*m);
+        for (const f of alliesAndHero()) if (Math.abs(f.x - u.x) < 85) damage(f, 50*m);
         text(u.x, GROUND - 150, '땅굴 습격!', '#ffcf6a', 22);
         u.bt = 9;
         // 튀어나온 직후 2초 기절: 받는 피해 +50% — 공략 타이밍
@@ -2315,7 +2317,7 @@ function bossAI(u, dt){
       u.bt = 8;
       const front = alliesAndHero().reduce((mx, a) => Math.max(mx, a.x), G.barn.x + 150);
       const tx = clamp(front, G.barn.x + 120, u.x - 20);
-      G.warns.push({ x:tx, r:85, t:0, dur:1.2, dmg:46*m });
+      G.warns.push({ x:tx, r:85, t:0, dur:1.2, dmg:50*m });
       text(u.x, GROUND - 170, '호박 내려찍기!', '#ffb070', 22);
     }
   } else if (u.boss === 'bwonion'){
@@ -2323,7 +2325,7 @@ function bossAI(u, dt){
       u.bt = 9;
       const tgs = alliesAndHero().slice().sort(() => Math.random() - 0.5).slice(0, 3);
       if (!tgs.length) tgs.push(G.hero);
-      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:55, t:-rand(0,0.4), dur:1.2, dmg:35*m });
+      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:55, t:-rand(0,0.4), dur:1.2, dmg:38*m });
       text(u.x, GROUND - 170, '눈물 소나기!', '#c8a8ff', 22);
     }
     if (!u.summoned && u.hp < u.maxHp*0.5){
@@ -2337,7 +2339,7 @@ function bossAI(u, dt){
       u.bt = 8.5;
       const tg = G.hero.dead > 0 ? (G.allies[0] || G.hero) : G.hero;
       const tx = clamp(tg.x, G.barn.x + 120, G.nest.x - 100);
-      G.warns.push({ x:tx, r:65, t:0, dur:1.2, dmg:50*m });
+      G.warns.push({ x:tx, r:65, t:0, dur:1.2, dmg:55*m });
       text(u.x, GROUND - 190, '가시뿌리!', '#ff8a7a', 22);
     }
     if (!u.summoned && u.hp < u.maxHp*0.5){
