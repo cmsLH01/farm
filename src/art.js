@@ -472,6 +472,32 @@ function magpie(p){
   });
 }
 
+function ladybug(p){   // 무당벌레 주술사: 빨간 등딱지 + 검은 점, 나뭇가지 지팡이 끝에 보라 구슬
+  const sw = swingOf(p), b = bobOf(p,1.5)*2.2, k = atkK(p);
+  V(0.42,()=>{
+    sleg(84,172,sw); sleg(110,172,-sw);
+    c.translate(0,-b);
+    // 등딱지
+    body('M98 96 C134 96 148 124 148 146 C148 170 128 180 98 180 C68 180 50 170 50 146 C50 122 64 96 98 96 Z','#ee4a3a','#7a1a14','#ffd0c8',SV);
+    L(96,98,90,178,4);
+    for (const [x,y,r] of [[72,124,9],[116,118,8],[70,160,8],[118,156,10],[96,140,6]]) C(x,y,r,'#2a1a1a',0);
+    alpha(0.45,()=>E(80,110,10,5,'#ffffff',0,-0.4));
+    // 머리 (검정)
+    C(138,116,30,'#7a6a9e',SV);
+    Q(130,90,124,68,112,60,5); Q(146,90,152,68,164,60,5); C(112,60,7,'#c890ff',4); C(164,60,7,'#c890ff',4);
+    wface(146,114,{gap:17, blush:'#ff7a9a'});
+    // 지팡이 (손으로 쥠, 공격 때 번쩍 들기)
+    const hx = 168 + k*6, hy = 152 - k*12;
+    rot(hx,hy,-0.15 - k*0.6,()=>{
+      L(0,30,0,-62,13); L(0,30,0,-62,6,'#b07a3a');
+      alpha(0.35 + k*0.5,()=>C(0,-78,22,'#d8a8ff',0));
+      C(0,-76,14,'#b070f0',5); C(-4,-80,5,'#f4e0ff',0);
+    });
+    stick(134,146,148,150,hx-3,hy);
+    hand(hx,hy,'#7a6a9e');
+  });
+}
+
 function beetle(p){
   const sw = swingOf(p), b = bobOf(p,1.5)*2.2, k = atkK(p);
   V(0.42,()=>{
@@ -685,7 +711,7 @@ function dish(name){
     for (const [x,y] of [[-20,-72],[36,-74],[-64,-62],[0,-62]]) RR(x-2,y-2,4,4,1,'#4f9e34',0);
   }
 }
-const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, beetle, mole, crow, weedking };
+const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, ladybug, beetle, mole, crow, weedking };
 function draw(ctx, name, p){ c = ctx; BLINK = !!p.blink; c.save(); c.lineJoin='round'; c.lineCap='round'; CH[name](p); c.restore(); }
 function drawEquip(ctx, s, slot){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; equipIcon(s, slot); c.restore(); }
 function drawDish(ctx, name){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; dish(name); c.restore(); }

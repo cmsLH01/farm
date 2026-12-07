@@ -185,6 +185,7 @@ html.portrait #shopList.etc{grid-template-columns:1fr}
 .ckey{position:absolute;left:7px;top:4px;font-size:12px;opacity:.5}
 .card .ccnt{position:absolute;right:3px;bottom:3px;z-index:2;padding:0 5px;font-size:15px;line-height:20px;background:#4a3020;color:#fff6d0;pointer-events:none}
 .card .ccnt:empty{display:none}
+.card .ccls{position:absolute;right:3px;top:2px;z-index:2;font-size:14px;line-height:18px;pointer-events:none;filter:drop-shadow(0 1px 0 #fff)}
 .card .ccnt.bump{animation:cbump .25s steps(3)}
 @keyframes cbump{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 .card .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(74,48,32,.5);pointer-events:none}
@@ -902,6 +903,32 @@ function magpie(p){
   });
 }
 
+function ladybug(p){   // 무당벌레 주술사: 빨간 등딱지 + 검은 점, 나뭇가지 지팡이 끝에 보라 구슬
+  const sw = swingOf(p), b = bobOf(p,1.5)*2.2, k = atkK(p);
+  V(0.42,()=>{
+    sleg(84,172,sw); sleg(110,172,-sw);
+    c.translate(0,-b);
+    // 등딱지
+    body('M98 96 C134 96 148 124 148 146 C148 170 128 180 98 180 C68 180 50 170 50 146 C50 122 64 96 98 96 Z','#ee4a3a','#7a1a14','#ffd0c8',SV);
+    L(96,98,90,178,4);
+    for (const [x,y,r] of [[72,124,9],[116,118,8],[70,160,8],[118,156,10],[96,140,6]]) C(x,y,r,'#2a1a1a',0);
+    alpha(0.45,()=>E(80,110,10,5,'#ffffff',0,-0.4));
+    // 머리 (검정)
+    C(138,116,30,'#7a6a9e',SV);
+    Q(130,90,124,68,112,60,5); Q(146,90,152,68,164,60,5); C(112,60,7,'#c890ff',4); C(164,60,7,'#c890ff',4);
+    wface(146,114,{gap:17, blush:'#ff7a9a'});
+    // 지팡이 (손으로 쥠, 공격 때 번쩍 들기)
+    const hx = 168 + k*6, hy = 152 - k*12;
+    rot(hx,hy,-0.15 - k*0.6,()=>{
+      L(0,30,0,-62,13); L(0,30,0,-62,6,'#b07a3a');
+      alpha(0.35 + k*0.5,()=>C(0,-78,22,'#d8a8ff',0));
+      C(0,-76,14,'#b070f0',5); C(-4,-80,5,'#f4e0ff',0);
+    });
+    stick(134,146,148,150,hx-3,hy);
+    hand(hx,hy,'#7a6a9e');
+  });
+}
+
 function beetle(p){
   const sw = swingOf(p), b = bobOf(p,1.5)*2.2, k = atkK(p);
   V(0.42,()=>{
@@ -1115,7 +1142,7 @@ function dish(name){
     for (const [x,y] of [[-20,-72],[36,-74],[-64,-62],[0,-62]]) RR(x-2,y-2,4,4,1,'#4f9e34',0);
   }
 }
-const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, beetle, mole, crow, weedking };
+const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, ladybug, beetle, mole, crow, weedking };
 function draw(ctx, name, p){ c = ctx; BLINK = !!p.blink; c.save(); c.lineJoin='round'; c.lineCap='round'; CH[name](p); c.restore(); }
 function drawEquip(ctx, s, slot){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; equipIcon(s, slot); c.restore(); }
 function drawDish(ctx, name){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; dish(name); c.restore(); }
@@ -1394,6 +1421,7 @@ const SPEAKERS = {
   rat:       { name:'들쥐 도둑',         art:'rat',      side:'R', color:'#c8c8d8' },
   magpie:    { name:'까치 졸개',         art:'magpie',   side:'R', color:'#a8b8f0' },
   beetle:    { name:'장수풍뎅이 돌격대장', art:'beetle', side:'R', color:'#d0a080' },
+  ladybug:   { name:'무당벌레 주술사', art:'ladybug', side:'R', color:'#ff8a7a' },
   mole:      { name:'두더지 장군 굴파',  art:'mole',     side:'R', color:'#e0b0a0', big:true },
   crow:      { name:'깍대장',            art:'crow',     side:'R', color:'#b8a0f0', big:true },
   weedking:  { name:'잡초대왕',          art:'weedking', side:'R', color:'#ff7a6a', big:true },
@@ -1431,16 +1459,18 @@ function mk(si, o){
     ch: si < 10 ? 0 : 1,
     time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : 'night',
     nestHp: 600 + si*80,
-    mult: (1 + si*0.017) * (!o.boss && si < 10 ? 1.08 : 1),   // 1탄 일반 스테이지만 +8%
+    mult: (1 + si*0.017) * (o.boss ? 1 : 1.08),   // 일반 스테이지 +8%
     iv: [Math.max(2.6, 3.4 - si*0.035), Math.max(1.55, 2.2 - si*0.03)],
     ramp: 140,
     bossAt: 0.65, bossTime: 75,
   }, o);
 }
-const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3};
-const P6 = {aphid:3,hopper:3,snail:2}, P8 = {aphid:3,hopper:3,snail:2,rat:3};
-const P11 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3};
-const P16 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1}, P18 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1.4};
+// 적 구성: 우리 편 병과가 합류하는 때에 맞춰 그 병과가 강한 적이 나옴
+//  1~ 🗡보병(새싹콩·당근) → 🏹까치(3~) / 6~ 🛡중갑(감자·호박) → 🗡들쥐 / 16~ 🏹원거리(옥수수) → 🔮무당벌레 주술사 / 21~ 🔮마법(양파) → 🛡달팽이·풍뎅이(3탄)
+const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3,magpie:1};
+const P6 = {aphid:3,hopper:3,rat:2,magpie:1.5}, P8 = {aphid:3,hopper:3,rat:3,magpie:2};
+const P11 = {aphid:2,hopper:3,rat:3,magpie:3};
+const P16 = {aphid:2,hopper:3,rat:3,magpie:2,ladybug:2.5}, P18 = {aphid:2,hopper:3,rat:3.5,magpie:2,ladybug:3};
 
 const STAGES = [
   // ================= 1탄 =================
@@ -1554,10 +1584,11 @@ const STAGES = [
     ]}),
   mk(15, { title:'어두워지는 숲', pool:P16,
     intro:[
-      ['narr','밤이 찾아왔어요. 묵직한 장수풍뎅이들의 발소리가 울려요.'],
-      ['beetle','우오오! 성에는 아무도 못 들어간다!'],
+      ['narr','밤이 찾아왔어요. 숲속에서 보랏빛 구슬이 반짝여요.'],
+      ['ladybug','후후후… 잡초대왕님의 주문을 받아라! 방패 따위는 마법 앞에 소용없지.'],
+      ['pangpang','마법사는 몸이 약하지! 멀리서 팝콘으로 저격해 주마!'],
     ],
-    outro:[ ['pangpang','풍뎅이 껍데기, 팝콘으로도 쉽지 않은데?'] ] }),
+    outro:[ ['pangpang','봤지? 주술사는 나한테 맡기라고!'] ] }),
   mk(16, { title:'반딧불 길', pool:P16,
     intro:[
       ['narr','반딧불이 어두운 길을 비춰 줘요.'],
@@ -1565,7 +1596,7 @@ const STAGES = [
     ],
     outro:[ ['pangpang','냄새가 점점 진해진다!'] ] }),
   mk(17, { title:'가시덩굴 성문', pool:P18,
-    intro:[ ['beetle','여기서 끝이다! 성문은 절대 못 지나간다!'] ],
+    intro:[ ['ladybug','성문은 우리 주술사들이 지킨다! 주문 발사!'] ],
     outro:[ ['narr','끼이익… 무거운 성문이 열려요.'] ] }),
   mk(18, { title:'성 안뜰', pool:P18,
     intro:[
@@ -1619,6 +1650,20 @@ const UNITS = {
   pumpkin: { name:'호박 골렘',   art:'pumpkin', cost:160, cd:18,  hp:900, atk:48, range:42,  speed:30, rate:1.9, scale:0.95, ad:0.7,  splash:50, shake:4, desc:'느리지만 최강의 거인' },
 };
 const UNIT_ORDER = ['sprout','carrot','potato','corn','onion','pumpkin'];
+// ---------- 병과 상성: 🗡보병 → 🏹원거리 → 🔮마법 → 🛡중갑 → 🗡보병 (유리 ×1.5 / 불리 ×0.7), 보스·보리는 상성 없음 ----------
+const CLS = {
+  inf: { icon:'🗡', name:'보병' }, rng: { icon:'🏹', name:'원거리' },
+  mag: { icon:'🔮', name:'마법' }, arm: { icon:'🛡', name:'중갑' },
+};
+const BEATS = { inf:'rng', rng:'mag', mag:'arm', arm:'inf' };
+const CLS_OF = { sprout:'inf', carrot:'inf', potato:'arm', pumpkin:'arm', corn:'rng', onion:'mag',
+  aphid:'inf', hopper:'inf', rat:'inf', magpie:'rng', ladybug:'mag', snail:'arm', beetle:'arm' };
+const WEAK_TO = c => Object.keys(BEATS).find(k => BEATS[k] === c);
+function clsMul(a, d){
+  const ca = a && !a.boss && !a.isHero ? CLS_OF[a.kind] : null, cd = d && !d.boss && !d.isHero && !d.isBuilding ? CLS_OF[d.kind] : null;
+  if (!ca || !cd) return 1;
+  return BEATS[ca] === cd ? 1.5 : BEATS[cd] === ca ? 0.7 : 1;
+}
 // 희귀 변종: 소환할 때 확률로 등장
 const VARIANTS = {
   shiny:  { name:'레어',   icon:'★', mul:1.5, chance:0.08,  col:'#ffe066', bg:'#8a5a10' },
@@ -1633,6 +1678,7 @@ const ENEMIES = {
   snail:    { name:'철갑 달팽이', art:'snail',    hp:240,  atk:9,  range:28,  speed:22, rate:1.3, scale:0.9,  reward:10,  ad:0.4 },
   rat:      { name:'들쥐 도둑',   art:'rat',      hp:100,  atk:16, range:30,  speed:70, rate:0.9, scale:0.85, reward:9,   ad:0.3 },
   magpie:   { name:'까치 졸개',   art:'magpie',   hp:68,   atk:12, range:170, speed:55, rate:1.7, scale:0.9,  reward:9,   ad:0.4, proj:'acorn' },
+  ladybug:  { name:'무당벌레 주술사', art:'ladybug', hp:62, atk:15, range:160, speed:42, rate:1.9, scale:0.9, reward:9, ad:0.45, proj:'spell', splash:28 },
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
   mole:     { name:'두더지 장군 굴파', art:'mole', hp:1700, atk:33, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
   crow:     { name:'깍대장',      art:'crow',     hp:2425, atk:26, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
@@ -2079,7 +2125,8 @@ function startBattle(si){
     boss:null, bossSpawned:false, bossDead:false, state:'play', lostUnits:0, rare:{ shiny:0, legend:0 }, notices:[],
   };
   UNIT_ORDER.forEach(k => G.cds[k] = 0);
-  G.banner = { text: `${si+1}. ${st.title}`, sub: CHAPTERS[st.ch].name, t:0, dur:2.2 };
+  const ecls = [...new Set(Object.keys(st.pool).map(k => CLS_OF[k]).filter(Boolean))].map(c => CLS[c].icon + CLS[c].name).join(' · ');
+  G.banner = { text: `${si+1}. ${st.title}`, sub: `${CHAPTERS[st.ch].name}  |  적: ${ecls}`, t:0, dur:2.6 };
   buildCards();
   show('hud', true);
 }
@@ -2103,6 +2150,7 @@ function buildCards(){
       b.appendChild(info);
       const ky = document.createElement('span'); ky.className = 'ckey'; ky.textContent = i+1; b.appendChild(ky);
       const cn = document.createElement('span'); cn.className = 'ccnt'; b.appendChild(cn);
+      const cc = document.createElement('span'); cc.className = 'ccls'; cc.textContent = CLS[CLS_OF[k]].icon; b.appendChild(cc);
       const cdv = document.createElement('div'); cdv.className = 'cd'; b.appendChild(cdv);
       b.onclick = () => { if (lpBlock()) return; spawnAlly(k); };
       attachTip(b, () => unitTip(k));
@@ -2156,14 +2204,14 @@ function spawnEnemy(k, x){
 }
 // ---------- 대공세: 일반 스테이지에서 둥지 체력이 절반 아래로 떨어지면 한 번 ----------
 function startSurge(){
-  const st = G.st, late = G.si >= 10, n = late ? 3 : 5;   // 2탄은 원래 빠듯해서 작게
+  const st = G.st, n = 5;
   G.surged = true; G.shake = 6; SFX.play('boom');
   G.banner = { text:'대공세!', sub:'왕관 쓴 정예 적이 몰려와요!', t:0, dur:2.2 };
   G.surgeQ = [];
   for (let i = 0; i < n; i++) G.surgeQ.push({ t: i*0.35, k: pickWeighted(st.pool) });
   // 정예: 무리 중 가장 단단한 종류 (체력 2.2배, 공격 1.3배, 더 크게, 잡으면 햇빛 듬뿍)
   const ek = Object.keys(st.pool).sort((a,b) => ENEMIES[b].hp - ENEMIES[a].hp)[0];
-  G.surgeQ.push({ t: n*0.35 + 0.2, k: ek, elite: true, hm: late ? 1.6 : 2.2, am: late ? 1.15 : 1.3 });
+  G.surgeQ.push({ t: n*0.35 + 0.2, k: ek, elite: true, hm: 2.2, am: 1.3 });
 }
 function stepSurge(dt){
   if (!G.surgeQ || !G.surgeQ.length) return;
@@ -2216,10 +2264,13 @@ function damage(t, d, src){
     d *= 1 - eqVal('armor');
   }
   if (t.dizzy > 0) d *= 1.5;
+  const cm = CURSRC && CURSRC.side !== t.side ? clsMul(CURSRC, t) : 1;
+  d *= cm;
   t.hp -= d; t.flash = 0.1;
   if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
   if (!t.isBuilding){
-    fx({ type:'num', x:t.x + rand(-6,6), y:t.y - 56*(t.def?.scale||1) - (t.boss?70:0), s:Math.round(d), dur:0.7, col: t.side===1 ? '#ffb0a0' : '#fff' });
+    fx({ type:'num', x:t.x + rand(-6,6), y:t.y - 56*(t.def?.scale||1) - (t.boss?70:0), s:Math.round(d) + (cm > 1 ? '!' : ''), dur:0.7, big: cm > 1,
+      col: cm > 1 ? '#ffb020' : cm < 1 ? '#b8b8c0' : t.side===1 ? '#ffb0a0' : '#fff' });
   }
 }
 let CURSRC = null;
@@ -2263,7 +2314,7 @@ function doHit(u){
       if (!targets.length) targets = [t];
       atk *= 0.7;
     }
-    for (const tg of targets) G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:tg, tx:tg.x, ty:(tg.isBuilding?GROUND-50:tg.y-20), t:0, dur:clamp(Math.abs(tg.x-u.x)/380,0.25,0.7), dmg:atk, splash, side:u.side,
+    for (const tg of targets) G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:tg, tx:tg.x, ty:(tg.isBuilding?GROUND-50:tg.y-20), t:0, dur:clamp(Math.abs(tg.x-u.x)/380,0.25,0.7), dmg:atk, splash, side:u.side, src:u,
       slow: tr === 'B' && k === 'corn', dot: tr === 'B' && k === 'onion' ? atk*0.3 : 0 });
   } else {
     CURSRC = u;
@@ -2429,7 +2480,7 @@ function update(dt){
         fx({ type:'boom', x:p.tx, y:GROUND, r:120, dur:0.6 }); SFX.play('boom');
         for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= 120) e.x += 18;
       } else if (p.target.hp > 0 && !p.target.hidden){
-        hit(p.target, p.dmg, p.splash, p.side);
+        CURSRC = p.src || null; hit(p.target, p.dmg, p.splash, p.side); CURSRC = null;
         if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow) f.slowT = 2; if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
       }
       else if (p.splash > 0) hit({ x:p.tx, y:p.ty+20, dummy:true }, p.dmg, p.splash, p.side);
@@ -2543,9 +2594,9 @@ $('resMap').onclick = () => { show('result', false); toMap(); };
 
 // ---------- 픽셀 스프라이트 캐시 ----------
 const BOUNDS = { judgeRice:[-40,-96,40,8], judgeTomato:[-40,-70,40,8], judgeEggplant:[-38,-80,38,8], hero:[-44,-102,84,8], granny:[-40,-96,50,8], sprout:[-36,-82,62,8], carrot:[-36,-96,100,8], potato:[-36,-70,62,8], corn:[-36,-84,66,8], onion:[-36,-96,48,8],
-  pumpkin:[-56,-80,76,8], aphid:[-26,-52,36,8], hopper:[-30,-80,48,8], snail:[-34,-60,38,8], rat:[-36,-72,48,8], magpie:[-40,-90,40,8], beetle:[-30,-80,42,8],
+  pumpkin:[-56,-80,76,8], aphid:[-26,-52,36,8], hopper:[-30,-80,48,8], snail:[-34,-60,38,8], rat:[-36,-72,48,8], magpie:[-40,-90,40,8], ladybug:[-34,-78,48,8], beetle:[-30,-80,42,8],
   mole:[-48,-80,72,8], crow:[-50,-86,58,8], weedking:[-50,-90,120,8] };
-const PIXK = { judgeRice:0.42, judgeTomato:0.42, judgeEggplant:0.42, hero:0.4, granny:0.4, sprout:0.42, carrot:0.4, potato:0.42, corn:0.4, onion:0.4, pumpkin:0.44, aphid:0.46, hopper:0.42, snail:0.44, rat:0.42, magpie:0.42, beetle:0.44, mole:0.58, crow:0.58, weedking:0.6 };
+const PIXK = { judgeRice:0.42, judgeTomato:0.42, judgeEggplant:0.42, hero:0.4, granny:0.4, sprout:0.42, carrot:0.4, potato:0.42, corn:0.4, onion:0.4, pumpkin:0.44, aphid:0.46, hopper:0.42, snail:0.44, rat:0.42, magpie:0.42, ladybug:0.44, beetle:0.44, mole:0.58, crow:0.58, weedking:0.6 };
 const HEADTOP = { hero:-76, sprout:-74, carrot:-84, potato:-64, corn:-76, onion:-80, pumpkin:-74 };
 const NF = 6, IDLE_P = 2.094;
 const SPRC = new Map();
@@ -2717,6 +2768,8 @@ function drawUnitBar(u, camX){
   const x = snap(u.x - camX); if (x < -60 || x > W+60) return;
   const bw = 30;
   pbar(x - bw/2, u._top - 10, bw, 4, u.hp/u.maxHp, u.side === 1 ? '#8ee06a' : '#ff7a5a');
+  const c = u.side < 0 && CLS_OF[u.kind];   // 적 병과 아이콘
+  if (c){ ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(CLS[c].icon, x - bw/2 - 9, u._top - 3); }
 }
 function pbar(x,y,w,h,r,col){
   x = Math.round(x); y = Math.round(y);
@@ -2732,6 +2785,7 @@ function drawProj(p, camX){
   ctx.save(); ctx.translate(x,y); ctx.strokeStyle = ART.OL; ctx.lineWidth = 2;
   if (p.kind === 'pop'){ ctx.fillStyle = '#fffaf0'; for (const [dx,dy,r] of [[0,0,5],[4,-3,4],[-3,-3,3.6],[2,3,3.4]]){ ctx.beginPath(); ctx.arc(dx,dy,r,0,Math.PI*2); ctx.fill(); ctx.stroke(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(-1,2,1.6,0,Math.PI*2); ctx.fill(); }
   else if (p.kind === 'orb'){ const g = ctx.createRadialGradient(0,0,0,0,0,14); g.addColorStop(0,'rgba(220,255,200,1)'); g.addColorStop(1,'rgba(160,240,120,0)'); ctx.fillStyle=g; ctx.fillRect(-14,-14,28,28); ctx.fillStyle='#a8ecff'; ctx.beginPath(); ctx.moveTo(0,-8); ctx.quadraticCurveTo(6,0,0,5); ctx.quadraticCurveTo(-6,0,0,-8); ctx.fill(); ctx.stroke(); }
+  else if (p.kind === 'spell'){ ctx.rotate(p.t*10); ctx.fillStyle='rgba(200,150,255,.45)'; ctx.fillRect(-9,-9,18,18); ctx.fillStyle='#b070f0'; ctx.fillRect(-5,-5,10,10); ctx.strokeRect(-5,-5,10,10); ctx.fillStyle='#f4e0ff'; ctx.fillRect(-3,-3,3,3); }
   else if (p.kind === 'acorn'){ ctx.rotate(p.t*12); ctx.fillStyle='#c88a4a'; ctx.beginPath(); ctx.ellipse(0,2,4.5,5.5,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#7a5030'; ctx.beginPath(); ctx.ellipse(0,-2.5,5.5,3,0,Math.PI,0); ctx.fill(); ctx.stroke(); }
   else if (p.kind === 'coin'){ ctx.scale(Math.abs(Math.cos(p.t*14))+0.2,1); ctx.fillStyle='#ffd84a'; ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff3b0'; ctx.fillRect(-1,-3,2,6); }
   else if (p.kind === 'bomb'){ ctx.rotate(p.t*8); ctx.fillStyle='#9a6a3a'; ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#5cbf48'; ctx.beginPath(); ctx.moveTo(0,-9); ctx.quadraticCurveTo(-8,-16,-10,-10); ctx.quadraticCurveTo(-5,-8,0,-9); ctx.fill(); ctx.stroke(); }
@@ -2748,7 +2802,7 @@ function drawFx(f, camX, overlay){
       for (let i=0;i<6;i++){ const a = i*Math.PI/3 + 0.3, r1 = 4 + k*8, r2 = 10 + k*12; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r1, f.y+Math.sin(a)*r1); ctx.lineTo(x+Math.cos(a)*r2, f.y+Math.sin(a)*r2); ctx.stroke(); }
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, f.y, 5*(1-k), 0, Math.PI*2); ctx.fill(); break; }
     case 'num': {
-      ctx.globalAlpha = 1 - Math.max(0,k-0.5)*2; ctx.font = `17px ${FONT}`; ctx.textAlign = 'center';
+      ctx.globalAlpha = 1 - Math.max(0,k-0.5)*2; ctx.font = `${f.big ? 22 : 17}px ${FONT}`; ctx.textAlign = 'center';
       const yy = f.y - k*24; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(58,36,22,.9)'; ctx.strokeText(f.s, x, yy); ctx.fillStyle = f.col; ctx.fillText(f.s, x, yy); break; }
     case 'text': {
       const s = k < 0.15 ? 0.6 + k/0.15*0.5 : 1.1 - Math.min(0.1,(k-0.15));
@@ -3292,9 +3346,11 @@ attachTip($('sk_pause'), () => `<b>Ⅱ 일시정지</b>잠깐 멈추고 메뉴 �
 function unitTip(k){
   const d = UNITS[k], st = unitStats(k);
   const role = d.proj ? (d.splash ? '원거리 · 범위 공격' : '원거리 공격') : (d.splash ? '근거리 · 범위 공격' : '근거리 공격');
+  const ck = CLS_OF[k], strong = CLS[BEATS[ck]], weak = CLS[WEAK_TO(ck)];
+  const clsLine = `${CLS[ck].icon} ${CLS[ck].name}<br>${strong.icon} ${strong.name}에 강함 · ${weak.icon} ${weak.name}에 약함`;
   const tr = traitOf(k), tn = tr ? `<br>특성: <em>${TRAITS[k][tr].name}</em> — ${TRAITS[k][tr].desc}` : '', aw = SAVE.tree[k] && SAVE.tree[k].awake ? ' · <em>각성</em>' : '';
   const tn2 = tr ? `<br>특성 <em>${TRAITS[k][tr].name}</em><br>${TRAITS[k][tr].desc}` : '';
-  return `<b>${d.name}${aw}</b>${d.desc}<br>${role}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em>${tn2}<small>햇빛 ${unitCost(k)} · 다시 부르기 ${Math.round(unitCd(k)*10)/10}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5)<br>◆유니크 1.5% (×2.2)</small>`;
+  return `<b>${d.name}${aw}</b>${d.desc}<br>${clsLine}<br>${role}<br>체력 <em>${Math.round(st.hp)}</em> · 공격 <em>${Math.round(st.atk)}</em>${tn2}<small>햇빛 ${unitCost(k)} · 다시 부르기 ${Math.round(unitCd(k)*10)/10}초 · Lv.${SAVE.lv[k]}<br>★레어 8% (×1.5)<br>◆유니크 1.5% (×2.2)</small>`;
 }
 
 // ---------- 입력 ----------

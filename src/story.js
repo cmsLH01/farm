@@ -13,6 +13,7 @@ const SPEAKERS = {
   rat:       { name:'들쥐 도둑',         art:'rat',      side:'R', color:'#c8c8d8' },
   magpie:    { name:'까치 졸개',         art:'magpie',   side:'R', color:'#a8b8f0' },
   beetle:    { name:'장수풍뎅이 돌격대장', art:'beetle', side:'R', color:'#d0a080' },
+  ladybug:   { name:'무당벌레 주술사', art:'ladybug', side:'R', color:'#ff8a7a' },
   mole:      { name:'두더지 장군 굴파',  art:'mole',     side:'R', color:'#e0b0a0', big:true },
   crow:      { name:'깍대장',            art:'crow',     side:'R', color:'#b8a0f0', big:true },
   weedking:  { name:'잡초대왕',          art:'weedking', side:'R', color:'#ff7a6a', big:true },
@@ -50,16 +51,18 @@ function mk(si, o){
     ch: si < 10 ? 0 : 1,
     time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : 'night',
     nestHp: 600 + si*80,
-    mult: (1 + si*0.017) * (!o.boss && si < 10 ? 1.08 : 1),   // 1탄 일반 스테이지만 +8%
+    mult: (1 + si*0.017) * (o.boss ? 1 : 1.08),   // 일반 스테이지 +8%
     iv: [Math.max(2.6, 3.4 - si*0.035), Math.max(1.55, 2.2 - si*0.03)],
     ramp: 140,
     bossAt: 0.65, bossTime: 75,
   }, o);
 }
-const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3};
-const P6 = {aphid:3,hopper:3,snail:2}, P8 = {aphid:3,hopper:3,snail:2,rat:3};
-const P11 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3};
-const P16 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1}, P18 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1.4};
+// 적 구성: 우리 편 병과가 합류하는 때에 맞춰 그 병과가 강한 적이 나옴
+//  1~ 🗡보병(새싹콩·당근) → 🏹까치(3~) / 6~ 🛡중갑(감자·호박) → 🗡들쥐 / 16~ 🏹원거리(옥수수) → 🔮무당벌레 주술사 / 21~ 🔮마법(양파) → 🛡달팽이·풍뎅이(3탄)
+const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3,magpie:1};
+const P6 = {aphid:3,hopper:3,rat:2,magpie:1.5}, P8 = {aphid:3,hopper:3,rat:3,magpie:2};
+const P11 = {aphid:2,hopper:3,rat:3,magpie:3};
+const P16 = {aphid:2,hopper:3,rat:3,magpie:2,ladybug:2.5}, P18 = {aphid:2,hopper:3,rat:3.5,magpie:2,ladybug:3};
 
 const STAGES = [
   // ================= 1탄 =================
@@ -173,10 +176,11 @@ const STAGES = [
     ]}),
   mk(15, { title:'어두워지는 숲', pool:P16,
     intro:[
-      ['narr','밤이 찾아왔어요. 묵직한 장수풍뎅이들의 발소리가 울려요.'],
-      ['beetle','우오오! 성에는 아무도 못 들어간다!'],
+      ['narr','밤이 찾아왔어요. 숲속에서 보랏빛 구슬이 반짝여요.'],
+      ['ladybug','후후후… 잡초대왕님의 주문을 받아라! 방패 따위는 마법 앞에 소용없지.'],
+      ['pangpang','마법사는 몸이 약하지! 멀리서 팝콘으로 저격해 주마!'],
     ],
-    outro:[ ['pangpang','풍뎅이 껍데기, 팝콘으로도 쉽지 않은데?'] ] }),
+    outro:[ ['pangpang','봤지? 주술사는 나한테 맡기라고!'] ] }),
   mk(16, { title:'반딧불 길', pool:P16,
     intro:[
       ['narr','반딧불이 어두운 길을 비춰 줘요.'],
@@ -184,7 +188,7 @@ const STAGES = [
     ],
     outro:[ ['pangpang','냄새가 점점 진해진다!'] ] }),
   mk(17, { title:'가시덩굴 성문', pool:P18,
-    intro:[ ['beetle','여기서 끝이다! 성문은 절대 못 지나간다!'] ],
+    intro:[ ['ladybug','성문은 우리 주술사들이 지킨다! 주문 발사!'] ],
     outro:[ ['narr','끼이익… 무거운 성문이 열려요.'] ] }),
   mk(18, { title:'성 안뜰', pool:P18,
     intro:[
