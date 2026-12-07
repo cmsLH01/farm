@@ -533,8 +533,93 @@ function nest(o){
   if (hpR < 0.5){ L(-60,-40,-48,-30,3); L(-48,-30,-54,-18,3); L(50,-90,56,-78,3); }
 }
 
-const CH = { hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, beetle, mole, crow, weedking };
+// ================== 요리대회 심사위원 ==================
+function starEye(x, y, r){ P(); for (let i=0;i<8;i++){ const ang = -PI/2 + i*PI/4, rr = i%2 ? r*0.4 : r; c.lineTo(x+Math.cos(ang)*rr, y+Math.sin(ang)*rr); } c.closePath(); fs('#ffe066', 3); }
+function judgeFace(cx, cy, react){
+  if (react){
+    alpha(0.72,()=>{ E(cx-29,cy+13,9,7.5,'#e8604a',0); E(cx+29,cy+13,9,7.5,'#e8604a',0); });
+    starEye(cx-16, cy, 11); starEye(cx+16, cy, 11);
+    D(`M${cx-12} ${cy+10} Q${cx} ${cy+34} ${cx+12} ${cy+10} Z`,'#c8463a',4); alpha(1,()=>E(cx,cy+22,6,4,'#ff9a8a',0));
+  } else sface(cx, cy, {});
+}
+function judgeRice(p){ // 심사위원장: 주먹밥 할아버지
+  V(0.46,()=>{
+    sleg(88,170,0); sleg(112,170,0);
+    stick(56,140,44,150,40,164); stick(144,140,156,150,160,164);
+    body('M100 58 C122 58 156 120 156 146 C156 168 134 176 100 176 C66 176 44 168 44 146 C44 120 78 58 100 58 Z','#fbfbf6','#c8c4b0','#ffffff',SV);
+    RR(52,148,96,26,6,'#2f4a3a',SV);
+    alpha(0.4,()=>{ for (const [x,y] of [[78,100],[118,92],[96,126],[130,130],[70,132]]) E(x,y,4,2.6,'#e8e4d0',0); });
+    judgeFace(100,118,p.happy);
+    if (!p.happy){ D('M84 132 Q92 140 100 132 Q108 140 116 132 Q110 146 100 140 Q90 146 84 132 Z','#ffffff',3.5); }
+    // 셰프 모자
+    D('M70 64 L70 40 Q60 20 80 16 Q90 0 106 10 Q126 2 132 22 Q146 30 130 42 L130 64 Z','#ffffff',SV);
+    L(70,56,130,56,3.5);
+  });
+}
+function judgeTomato(p){ // 토마토 마담
+  V(0.46,()=>{
+    sleg(88,170,0); sleg(112,170,0);
+    stick(54,132,42,144,38,158); stick(146,132,158,144,162,158);
+    body('M100 70 C138 70 156 96 156 124 C156 156 132 176 100 176 C68 176 44 156 44 124 C44 96 62 70 100 70 Z','#f0503a','#a82a1a','#ffffff',SV);
+    D('M100 72 L84 56 L96 64 L100 50 L104 64 L116 56 Z','#5cbf48',4);
+    for (let i=0;i<7;i++){ C(70+i*10, 162 - Math.sin(i/6*PI)*6, 4, '#fff4e8', 2.5); }
+    judgeFace(100,120,p.happy);
+    if (!p.happy){ E(84,120,11,9,null,3.5); E(116,120,11,9,null,3.5); L(95,120,105,120,3.5); }
+  });
+}
+function judgeEggplant(p){ // 가지 셰프
+  V(0.46,()=>{
+    sleg(88,170,0); sleg(112,170,0);
+    stick(60,132,48,144,44,158); stick(140,132,152,144,156,158);
+    body('M100 52 C124 52 138 76 140 104 C144 140 138 176 100 176 C62 176 56 140 60 104 C62 76 76 52 100 52 Z','#8a4ab8','#4a1a6a','#e8c8ff',SV);
+    D('M78 58 Q100 34 122 58 Q112 50 100 54 Q88 50 78 58 Z','#5cbf48',SV);
+    RR(96,30,8,20,3,'#5cbf48',4);
+    D('M88 150 L100 156 L112 150 L112 162 L100 156 L88 162 Z','#e85a46',3.5);
+    judgeFace(100,112,p.happy);
+    if (!p.happy){ Q(80,100,86,96,92,100,4,'#3a2418'); Q(108,100,114,96,120,100,4,'#3a2418'); }
+  });
+}
+
+// ================== 완성 요리 (원점 = 접시 바닥 중앙) ==================
+function dish(name){
+  if (name === 'soup'){
+    // 받침 접시
+    E(0,-6,96,14,'#f4efe6',LW*1.4); alpha(0.25,()=>E(0,-4,80,9,'#c8b8a0',0));
+    // 그릇
+    D('M-78 -52 Q-74 0 0 0 Q74 0 78 -52 Z','#ffffff',LW*1.4);
+    alpha(0.18,()=>D('M10 -50 Q60 -46 70 -52 Q66 -12 10 -6 Z','#8aa0c8',0));
+    D('M-78 -52 Q-74 -36 -60 -30 L60 -30 Q74 -36 78 -52 Z','#6fa0e0',0);
+    for (let i=-60;i<=60;i+=20) C(i,-38,3,'#ffffff',0);
+    D('M-78 -52 Q-74 0 0 0 Q74 0 78 -52 Z',null,LW*1.4);
+    // 수프 표면
+    E(0,-52,78,16,'#ffb84a',LW*1.4);
+    alpha(0.5,()=>E(-10,-54,56,9,'#ffd27a',0));
+    // 크림 소용돌이
+    P(); for (let i=0;i<40;i++){ const t=i*0.32, r=2+i*0.9; c.lineTo(Math.cos(t)*r*1.4, -54+Math.sin(t)*r*0.32); } c.strokeStyle='#fff6e0'; c.lineWidth=4; c.lineCap='round'; c.stroke();
+    // 감자 깍둑, 호박씨, 파슬리
+    for (const [x,y] of [[-46,-54],[34,-50],[48,-57]]) RR(x-6,y-5,12,9,2,'#f6dca0',2.4);
+    for (const [x,y,r] of [[-28,-47,0.4],[22,-59,-0.3],[56,-50,0.2]]) rot(x,y,r,()=>E(0,0,6,3,'#fff4c8',2));
+    for (const [x,y] of [[-60,-52],[-16,-60],[8,-47],[40,-60],[-38,-58],[62,-55]]) RR(x-2,y-2,4,4,1,'#4f9e34',0);
+  } else if (name === 'gratin'){
+    E(0,-4,104,12,'#e8d8c0',LW*1.4); alpha(0.25,()=>E(0,-2,90,8,'#a88a60',0));
+    // 오븐 그릇 (직사각 + 손잡이)
+    RR(-104,-52,22,16,6,'#c8432a',LW*1.4); RR(82,-52,22,16,6,'#c8432a',LW*1.4);
+    D('M-88 -62 L88 -62 L80 -6 Q0 2 -80 -6 Z','#d8502f',LW*1.4);
+    alpha(0.25,()=>D('M20 -60 L86 -60 L78 -8 Q40 -4 20 -6 Z','#5a1a0a',0));
+    alpha(0.35,()=>D('M-84 -58 L-30 -58 L-34 -10 L-78 -10 Z','#ffffff',0));
+    // 치즈 표면
+    D('M-86 -64 Q-60 -82 -30 -70 Q0 -84 30 -70 Q62 -84 86 -64 Q80 -56 60 -58 Q30 -52 0 -58 Q-30 -52 -60 -58 Q-80 -56 -86 -64 Z','#ffd860',LW*1.2);
+    alpha(0.55,()=>{ for (const [x,y,rx] of [[-50,-66,10],[-8,-70,12],[34,-68,9],[64,-64,7],[-72,-62,6]]) E(x,y,rx,4,'#e0902a',0); });
+    for (const [x,y,rx] of [[-28,-74,5],[18,-76,4],[50,-73,4]]) E(x,y,rx,2.6,'#b8601a',0);
+    // 옥수수, 양파, 파슬리
+    for (const [x,y] of [[-60,-70],[-40,-62],[-14,-64],[6,-74],[26,-62],[44,-66],[70,-60],[-74,-66]]) E(x,y,3.6,3,'#fff07a',1.8);
+    for (const [x,y] of [[-48,-74],[14,-66],[58,-70]]) Q(x-5,y,x,y-4,x+5,y,2.6,'#e8c8f0');
+    for (const [x,y] of [[-20,-72],[36,-74],[-64,-62],[0,-62]]) RR(x-2,y-2,4,4,1,'#4f9e34',0);
+  }
+}
+const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, beetle, mole, crow, weedking };
 function draw(ctx, name, p){ c = ctx; BLINK = !!p.blink; c.save(); c.lineJoin='round'; c.lineCap='round'; CH[name](p); c.restore(); }
+function drawDish(ctx, name){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; dish(name); c.restore(); }
 function drawBuilding(ctx, name, o){ c = ctx; c.save(); (name==='barn'?barn:nest)(o); c.restore(); }
-return { draw, drawBuilding, CH, OL };
+return { draw, drawBuilding, drawDish, CH, OL };
 })();
