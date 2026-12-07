@@ -1624,9 +1624,15 @@ function attachTip(el, fn){
   const end = () => { clearTimeout(timer); timer = null; if (tipEl.classList.contains('on') && lpUntil > performance.now()){ hideTip(); lpUntil = performance.now() + 350; } };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
   el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('mouseenter', () => showTip(el, fn()));
-  el.addEventListener('mouseleave', hideTip);
+  // PC 마우스만: 0.7초 멈춰 있어야 보이고, 누르면 바로 사라짐 (터치 탭에서는 안 뜸)
+  let hov = null;
+  el.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hov); hov = setTimeout(() => showTip(el, fn()), 700); });
+  el.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hov); hideTip(); });
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hov); hideTip(); });
 }
+// 말풍선은 3초 뒤 저절로 사라짐
+let tipAuto = null;
+new MutationObserver(() => { clearTimeout(tipAuto); if (tipEl.classList.contains('on') && !lpBlock()) tipAuto = setTimeout(hideTip, 3000); }).observe(tipEl, { attributes:true, attributeFilter:['class'] });
 const pct = v => Math.round(v*100);
 attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들 체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
 attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져 범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
@@ -1727,7 +1733,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // 테스트용 훅
-window.__bori = { toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
+window.__bori = { sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
 (document.fonts && document.fonts.load ? document.fonts.load(`20px "Jua"`).catch(()=>{}) : Promise.resolve()).finally(() => {});
 toTitle();
 requestAnimationFrame(loop);

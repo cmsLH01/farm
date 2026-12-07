@@ -140,8 +140,9 @@ function eqBoot(s, x){
   D(`M${x-8} 174 L${x+6} 174 L${x+6} 182 Q${x+18} 182 ${x+18} 190 L${x-8} 190 Z`, q.main, 4);
   RR(x-10,170,18,7,3,s==='pk'?q.trim:q.trim,3.5);
 }
+const HERO_PX = 1/(0.46*0.4);   // 픽셀 1칸 = SVG 좌표 약 5.4 — 머리 흔들림을 칸 단위로 맞춰 얼굴이 안 깨지게
 function hero(p){
-  const sw = swingOf(p), b = bobOf(p)*2.2, k = atkK(p), eq = p.eq || {};
+  const sw = swingOf(p), b = Math.round(bobOf(p)*2.2/HERO_PX)*HERO_PX, k = atkK(p), eq = p.eq || {};
   V(0.46,()=>{
     sleg(88,170,sw); sleg(112,170,-sw);
     if (eq.boots){ eqBoot(eq.boots, 88 + Math.sin(sw)*12); eqBoot(eq.boots, 112 + Math.sin(-sw)*12); }
