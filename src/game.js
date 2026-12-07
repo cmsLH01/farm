@@ -1319,7 +1319,7 @@ function drawTutorial(){
   let msg = null, ax = 0, ay = 0;
   if (G.allies.length < 2 && t > 2.2) { msg = PORTRAIT ? '아래 카드를 눌러 새싹콩을 불러요!' : '아래 카드를 눌러 새싹콩을 불러요! (숫자키 1)'; ax = PORTRAIT ? W*0.18 : 130; ay = H - 2; }
   else if (t > 2.2 && t < 26 && G.hero.x < 420) { msg = PORTRAIT ? '◀ ▶ 또는 화면을 눌러 보리를 앞으로!' : '◀ ▶ (A D) 로 보리를 앞으로! 보리 곁의 친구들은 힘이 세져요'; ax = G.hero.x - G.camX; ay = GROUND - 74; }
-  else if (t >= 26) { msg = PORTRAIT ? '햇빛이 넉넉하면 위쪽 「햇빛」 버튼!' : '햇빛이 넉넉하면 「햇빛 강화」(E)로 더 빨리 모아요'; ax = PORTRAIT ? W*0.5 : 640; ay = PORTRAIT ? 330 : H - 2; }
+  else if (t >= 26) { msg = PORTRAIT ? '햇빛이 넉넉하면 위쪽 「햇빛+」 버튼!' : '햇빛이 넉넉하면 「햇빛 강화」(E)로 더 빨리 모아요'; ax = PORTRAIT ? W*0.5 : 640; ay = PORTRAIT ? 330 : H - 2; }
   if (!msg) return;
   ctx.save();
   ctx.font = `${PORTRAIT ? 15 : 17}px ${FONT}`; const w = ctx.measureText(msg).width + 36;
