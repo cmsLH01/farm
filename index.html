@@ -55,14 +55,14 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .sunico{display:inline-block;width:14px;height:14px;border-radius:0;background:#ffc93c;border:2.5px solid var(--ol);vertical-align:-2px;margin-right:3px}
 .chapter{margin:10px 0}
 .chname{font-size:18px;margin-bottom:6px;color:#8a5a36}
-.nodes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.node{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px 8px 50px;min-height:64px;text-align:left;background:#fff}
-.node .num{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:0;background:#9be06a;border:3px solid var(--ol);display:flex;align-items:center;justify-content:center;font-size:18px}
+.nodes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.node{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:6px 6px 6px 44px;min-height:60px;text-align:left;background:#fff}
+.node .num{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;font-size:15px !important;border-radius:0;background:#9be06a;border:3px solid var(--ol);display:flex;align-items:center;justify-content:center;font-size:18px}
 .node.boss .num{background:#ff8a6a}
-.node .nt{font-size:17px}
+.node .nt{font-size:14px;line-height:1.2}
 .node .stars i{font-style:normal;color:#e6d6b8;font-size:16px;-webkit-text-stroke:1px var(--ol)}
 .node .stars i.on{color:#ffc93c}
-.node .bosstag{position:absolute;right:8px;top:6px;font-size:11px;background:var(--red);color:#fff;border-radius:0;padding:1px 6px;border:2px solid var(--ol)}
+.node .bosstag{position:absolute;right:4px;bottom:4px;font-size:11px;background:var(--red);color:#fff;border-radius:0;padding:1px 6px;border:2px solid var(--ol)}
 .node.locked{background:#e8dcc4;opacity:.75}
 .node.locked .num{background:#c8b8a0}
 .node.next{animation:pulse 1.2s infinite}
@@ -169,7 +169,7 @@ html.portrait #pMute{background:#fff}
 html.portrait .sk .sic{width:40px;height:40px}
 @media (max-width:700px){
   #wrap{padding:6px}
-  .logo h1{font-size:44px} #cards{grid-template-columns:repeat(3,1fr)} .nodes{grid-template-columns:1fr} #shopList{grid-template-columns:1fr}
+  .logo h1{font-size:44px} #cards{grid-template-columns:repeat(3,1fr)} .nodes{grid-template-columns:repeat(2,1fr)} #shopList{grid-template-columns:1fr}
   .ov{position:fixed;inset:0;background:rgba(40,25,12,.6);overflow:auto;align-items:flex-start;padding:12px}
   #title.ov{background:transparent;justify-content:flex-start;align-items:center;padding-top:calc((100vw - 20px)*0.5 + 40px)}
   #ending.ov{background:transparent;padding-top:calc((100vw - 20px)*0.5 + 30px)}
@@ -233,8 +233,8 @@ html.portrait .sk .sic{width:40px;height:40px}
 
     <div class="ov" id="ending">
       <div class="endcard">
-        <div class="logo"><span class="s">THE END</span><h1>텃밭 <b>대작전</b></h1></div>
-        <p>할머니도, 밭도, 잡초대왕의 마음도 지켜냈어요.<br>끝까지 함께해 줘서 고마워요!</p>
+        <div class="logo"><span class="s">2탄 끝 · TO BE CONTINUED</span><h1>텃밭 <b>대작전</b></h1></div>
+        <p>무지개 채소 수프 재료를 모두 되찾았어요!<br>요리대회 이야기는 다음 탄에서 이어져요.</p>
         <button id="endBtn">지도로 돌아가기</button>
       </div>
     </div>
@@ -1157,172 +1157,211 @@ function drawOverlay(x, b, camX, t){
 return { setSize, get, drawSky, drawGround, drawForeground, drawOverlay, PAL };
 })();
 </script>
-<script>// ================= 스토리 / 스테이지 데이터 =================
+<script>// ================= 스토리 / 스테이지 데이터 : 요리대회 편 =================
 const SPEAKERS = {
-  narr:     { name:'',                  art:null },
-  bori:     { name:'보리',              art:'hero',     side:'L', color:'#ffd24a' },
-  granny:   { name:'할머니',            art:'granny',   side:'L', color:'#d8b8ff' },
-  kong:     { name:'콩이',              art:'sprout',   side:'L', color:'#9be06a' },
-  dangchan: { name:'당찬',              art:'carrot',   side:'L', color:'#ffa24a' },
-  deundeun: { name:'든든',              art:'potato',   side:'L', color:'#e8c088' },
-  pangpang: { name:'팡팡',              art:'corn',     side:'L', color:'#ffe06a' },
-  maekom:   { name:'매콤 도사',         art:'onion',    side:'L', color:'#d8a8ff' },
-  dungsil:  { name:'둥실',              art:'pumpkin',  side:'L', color:'#ffaa4a' },
-  hopper:   { name:'메뚜기 도적',       art:'hopper',   side:'R', color:'#b8e070' },
-  rat:      { name:'들쥐 도둑',         art:'rat',      side:'R', color:'#c8c8d8' },
-  magpie:   { name:'까치 졸개',         art:'magpie',   side:'R', color:'#a8b8f0' },
-  beetle:   { name:'장수풍뎅이 돌격대장', art:'beetle', side:'R', color:'#d0a080' },
-  mole:     { name:'두더지 장군 굴파',  art:'mole',     side:'R', color:'#e0b0a0' },
-  crow:     { name:'깍대장',            art:'crow',     side:'R', color:'#b8a0f0' },
-  weedking: { name:'잡초대왕',          art:'weedking', side:'R', color:'#ff7a6a' },
+  narr:      { name:'',                  art:null },
+  bori:      { name:'보리',              art:'hero',     side:'L', color:'#ffd24a' },
+  granny:    { name:'할머니',            art:'granny',   side:'L', color:'#d8b8ff' },
+  kong:      { name:'콩이',              art:'sprout',   side:'L', color:'#9be06a' },
+  dangchan:  { name:'당찬',              art:'carrot',   side:'L', color:'#ffa24a' },
+  deundeun:  { name:'든든',              art:'potato',   side:'L', color:'#e8c088' },
+  pangpang:  { name:'팡팡',              art:'corn',     side:'L', color:'#ffe06a' },
+  maekom:    { name:'매콤 도사',         art:'onion',    side:'L', color:'#d8a8ff' },
+  dungsil:   { name:'둥실',              art:'pumpkin',  side:'L', color:'#ffaa4a' },
+  hopper:    { name:'메뚜기 도적',       art:'hopper',   side:'R', color:'#b8e070' },
+  rat:       { name:'들쥐 도둑',         art:'rat',      side:'R', color:'#c8c8d8' },
+  magpie:    { name:'까치 졸개',         art:'magpie',   side:'R', color:'#a8b8f0' },
+  beetle:    { name:'장수풍뎅이 돌격대장', art:'beetle', side:'R', color:'#d0a080' },
+  mole:      { name:'두더지 장군 굴파',  art:'mole',     side:'R', color:'#e0b0a0', big:true },
+  crow:      { name:'깍대장',            art:'crow',     side:'R', color:'#b8a0f0', big:true },
+  weedking:  { name:'잡초대왕',          art:'weedking', side:'R', color:'#ff7a6a', big:true },
+  bwpumpkin: { name:'세뇌된 둥실',       art:'pumpkin',  side:'R', color:'#c890ff', vk:'evil' },
+  bwonion:   { name:'세뇌된 매콤 도사',  art:'onion',    side:'R', color:'#c890ff', vk:'evil' },
 };
 
 const PROLOGUE = [
-  ['narr','햇살마을 끝자락. 농장 소년 보리는 할머니와 함께 작은 텃밭을 가꾸며 살고 있었어요.'],
-  ['granny','보리야, 내일이 수확 축제란다. 오늘은 일찍 자거라.'],
-  ['bori','네! 올해는 우리 텃밭 당근이 마을에서 제일 클 거예요!'],
-  ['narr','그날 밤, 밭 끝 수풀에서 검은 가시덩굴이 꿈틀거리기 시작했어요.'],
-  ['weedking','흐흐흐… 햇빛도, 물도, 이 밭도. 전부 이 잡초대왕의 것이다!'],
-  ['narr','아침이 밝자 텃밭은 반쯤 시들어 있었고, 할머니는 사라졌어요. 헛간 앞엔 가시덩굴 자국과 작은 씨앗 주머니만 남아 있었죠.'],
-  ['bori','할머니! 할머니이—!'],
-  ['narr','주머니 속에는 할머니의 쪽지가 들어 있었어요.'],
-  ['granny','「씨앗은 믿어 주는 사람의 손에서 깨어난단다. 밭을 부탁한다, 우리 보리.」'],
-  ['bori','…좋아. 내가 할머니를 꼭 찾을 거야!'],
-  ['narr','보리가 씨앗 하나를 꾹 눌러 심자—'],
-  ['kong','으라차! 드디어 바깥이다! 네가 날 깨운 거야? 난 새싹콩 콩이! 오늘부터 네 편이야!'],
+  ['narr','햇살마을 요리대회까지 남은 시간은 한 달. 농장 소년 보리와 할머니는 대회 준비로 한창이었어요.'],
+  ['granny','올해는 우리 텃밭 재료로 「무지개 채소 수프」를 끓여 보자꾸나.'],
+  ['bori','좋아요! 감자, 호박, 옥수수, 양파… 전부 최고로 키웠잖아요!'],
+  ['narr','그날 밤, 텃밭 창고에 검은 가시덩굴이 스멀스멀 기어들었어요.'],
+  ['weedking','요리대회? 흐흐흐. 맛있는 재료는 전부 이 잡초대왕의 것이다. 몽땅 데려가라!'],
+  ['narr','아침이 되자 창고는 텅 비어 있었어요. 감자도, 호박도, 옥수수도, 양파도 사라졌어요.'],
+  ['bori','다… 다 없어졌어?!'],
+  ['kong','으라차! 우린 땅속에 숨어 있어서 안 잡혀갔어! 난 새싹콩 콩이!'],
+  ['dangchan','당근 당찬도 여기 있다. 친구들을 구하러 가자!'],
+  ['granny','보리야, 대회까지 한 달이란다. 재료들을 꼭 데려오렴. 씨앗은 믿어 주는 사람 손에서 깨어나는 법이야.'],
+  ['bori','네! 하나도 빠짐없이 다 찾아올게요!'],
 ];
 
-const ENDING_EXTRA = [
-  ['narr','다음 날, 햇살마을 수확 축제. 제일 큰 상은 보리네 텃밭이 받았어요.'],
-  ['narr','밭 한쪽에는 작은 보랏빛 꽃밭이 새로 생겼고요.'],
-  ['kong','보리야! 내년엔 더 크게 키우자!'],
-  ['bori','응! 우리 모두 함께!'],
-  ['narr','— 끝 —   끝까지 함께해 줘서 고마워요!'],
+const TO_BE_CONTINUED = [
+  ['narr','— 2탄 끝 · 다음 이야기는 준비 중이에요 —'],
 ];
 
 const CHAPTERS = [
-  { name:'1장 · 아침 텃밭',      time:'morning' },
-  { name:'2장 · 한낮의 옥수수밭', time:'noon' },
-  { name:'3장 · 노을 진 호박밭',  time:'sunset' },
+  { name:'1탄 · 사라진 재료를 찾아서' },
+  { name:'2탄 · 노을 너머 가시덩굴 성' },
 ];
 
+// 스테이지 공통 수치: 뒤로 갈수록 조금씩 어려워짐
+function mk(si, o){
+  return Object.assign({
+    ch: si < 10 ? 0 : 1,
+    time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : 'night',
+    nestHp: 600 + si*110,
+    mult: 1 + si*0.035,
+    iv: [Math.max(2.4, 3.4 - si*0.05), Math.max(1.3, 2.2 - si*0.045)],
+    ramp: 140,
+    bossAt: 0.65, bossTime: 75,
+  }, o);
+}
+const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3};
+const P6 = {aphid:3,hopper:3,snail:2}, P8 = {aphid:3,hopper:3,snail:2,rat:3};
+const P11 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3};
+const P16 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:1}, P18 = {aphid:2,hopper:3,snail:2,rat:3,magpie:3,beetle:2};
+
 const STAGES = [
-  { ch:0, title:'깨어난 씨앗', time:'morning', nestHp:700, mult:1.0, iv:[3.0,2.0], ramp:120, pool:{aphid:1}, unlock:'sprout',
+  // ================= 1탄 =================
+  mk(0, { title:'텃밭 정찰', pool:P1,
     intro:[
-      ['kong','저기 봐! 진딧물들이 몰려와!'],
-      ['kong','햇빛이 모이면 내 콩 친구들을 더 불러낼 수 있어. 그리고 네 곁에 있으면 우리가 훨씬 힘이 나!'],
-      ['bori','그럼 내가 앞장설게. 다들 따라와!'],
-      ['narr','◀ ▶로 보리를 움직이고, 아래 카드를 눌러 채소 친구를 불러내세요. 밭 끝의 가시덩굴 둥지를 부수면 승리예요!'],
+      ['kong','저기 봐! 진딧물들이 가시덩굴 자국을 따라 기어가고 있어!'],
+      ['dangchan','햇빛이 모이면 우리 친구들을 더 불러낼 수 있다. 보리 곁에 있으면 힘도 세지고!'],
+      ['narr','◀ ▶ 버튼이나 화면을 눌러 보리를 움직이고, 아래 카드로 친구를 불러요. 밭 끝의 가시덩굴 둥지를 부수면 승리예요!'],
+    ],
+    outro:[ ['bori','가시덩굴 자국이 감자밭 쪽으로 이어져 있어. 가 보자!'] ] }),
+  mk(1, { title:'메뚜기 도적단', pool:P2,
+    intro:[
+      ['hopper','킥킥, 재료 창고를 털었더니 배가 부르구만!'],
+      ['dangchan','그 재료, 돌려받으러 왔다!'],
+    ],
+    outro:[ ['hopper','아야야! 감자는… 두더지 장군님 땅굴로 끌려갔어!'] ] }),
+  mk(2, { title:'흙투성이 길', pool:P3,
+    intro:[
+      ['narr','땅굴로 가는 길, 해충들이 점점 더 몰려와요.'],
+      ['kong','햇빛이 넉넉하면 「햇빛 강화」를 해 봐! 친구들을 더 빨리 부를 수 있어.'],
+    ],
+    outro:[ ['dangchan','땅이 울린다… 가까워졌어.'] ] }),
+  mk(3, { title:'땅굴 입구', pool:P3,
+    intro:[
+      ['bori','여기서 감자 냄새가 나!'],
+      ['hopper','장군님께는 못 간다!'],
+    ],
+    outro:[ ['narr','깊은 땅굴 속에서 쿵, 쿵… 무거운 발소리가 들려요.'] ] }),
+  mk(4, { title:'두더지 장군 굴파', pool:P3, boss:'mole',
+    intro:[
+      ['mole','이 감자는 내 땅에서 났으니 내 거다! 이 굴파 장군이 땅째로 뒤집어 주지!'],
+      ['bori','그건 할머니랑 같이 키운 감자야!'],
+      ['narr','둥지가 약해지면 굴파 장군이 나타나요. 장군이 있는 동안 둥지는 방벽으로 보호돼요. 땅속에서 튀어나오는 공격을 조심하세요!'],
     ],
     outro:[
-      ['kong','해냈다! 근데… 둥지가 하나가 아닌가 봐.'],
-      ['bori','가시덩굴 자국이 당근밭 쪽으로 이어져 있어. 가 보자!'],
-    ]},
-  { ch:0, title:'당근밭의 창병', time:'morning', nestHp:1000, mult:1.05, iv:[2.6,1.7], ramp:140, pool:{aphid:5,hopper:3}, unlock:'carrot',
+      ['mole','끄응… 내 굴이… 알았다, 감자 가져가!'],
+      ['deundeun','하암… 보리야, 늦었잖아. 이제 앞은 내가 막아 줄게.'],
+      ['narr','첫 번째 재료 「감자 방패병」을 구출했어요!'],
+      ['mole','호박은 한낮의 들판, 커다란 덩굴 아래로 끌려갔다. 근데 조심해… 그 녀석, 뭔가 이상해졌어.'],
+    ]}),
+  mk(5, { title:'한낮의 들판', pool:P6,
     intro:[
-      ['narr','당근밭은 메뚜기 도적단에게 짓밟히고 있었어요.'],
-      ['dangchan','물러서라, 메뚜기 놈들! 이 당찬 님의 창 맛을 보여 주마!'],
-      ['hopper','킥킥, 당근 한 뿌리가 뭘 하겠다고?'],
-      ['bori','한 뿌리가 아니야! 우리가 같이 싸울게!'],
-      ['dangchan','…농부의 아이인가. 좋다, 당근 창병대가 힘을 보태지!'],
-      ['narr','새 친구 「당근 창병」 합류! 긴 창으로 조금 떨어진 적도 찔러요.'],
+      ['narr','해가 높이 떴어요. 철갑 달팽이들이 느릿느릿 길을 막아요.'],
+      ['deundeun','딱딱한 녀석들은 내가 맡을게.'],
+    ],
+    outro:[ ['kong','저기! 커다란 덩굴이 끌려간 자국이야!'] ] }),
+  mk(6, { title:'달팽이 행진', pool:P6,
+    intro:[ ['narr','달팽이 행렬이 끝도 없이 이어져요. 서두르지 않으면 해가 질지도 몰라요.'] ],
+    outro:[ ['dangchan','들판 너머에서 들쥐 소리가 들린다.'] ] }),
+  mk(7, { title:'들쥐 도둑', pool:P8,
+    intro:[
+      ['rat','찍찍! 수프 재료는 우리가 먼저 찜했지!'],
+      ['bori','그건 우리 재료야! 돌려줘!'],
+    ],
+    outro:[ ['rat','호, 호박이… 덩굴에 감겨서 눈이 시뻘게졌어! 무서워서 도망 나온 거라고!'] ] }),
+  mk(8, { title:'가시덩굴 울타리', pool:P8,
+    intro:[
+      ['narr','들판 한가운데 보랏빛 가시덩굴이 울타리처럼 솟아 있어요.'],
+      ['deundeun','저 너머야. 느낌이 안 좋아.'],
+    ],
+    outro:[ ['narr','쿵… 쿵… 거대한 그림자가 다가와요.'] ] }),
+  mk(9, { title:'세뇌된 둥실', pool:P8, boss:'bwpumpkin',
+    intro:[
+      ['bwpumpkin','…보리…? 아니… 나는… 잡초대왕님의… 호박…'],
+      ['bori','둥실! 정신 차려! 할머니랑 같이 키웠잖아!'],
+      ['bwpumpkin','크아아아…!'],
+      ['narr','둥실이 땅을 내려찍기 전에 바닥이 붉게 빛나요. 피하면서 쓰러뜨리면 세뇌가 풀려요!'],
     ],
     outro:[
-      ['dangchan','메뚜기들이 「장군님」께 보고하러 간다고 떠들더군. 땅 밑에서 쿵쿵 울리는 소리, 들리나?'],
-      ['kong','으으, 땅이 흔들려…!'],
-    ]},
-  { ch:0, title:'두더지 장군 굴파', time:'morning', nestHp:1300, mult:1.1, iv:[3.0,1.8], ramp:140, pool:{aphid:4,hopper:4}, boss:'mole', bossAt:0.65, bossTime:80,
+      ['dungsil','…머리가… 맑아졌다… 고맙다… 작은 농부.'],
+      ['dungsil','잡초대왕… 재료를 세뇌해서… 자기 군대로 만든다…'],
+      ['narr','두 번째 재료 「호박 골렘」을 구출했어요! 1탄 클리어!'],
+      ['kong','이제 남은 건 옥수수랑 양파야!'],
+    ]}),
+
+  // ================= 2탄 =================
+  mk(10, { title:'노을 길', pool:P11,
     intro:[
-      ['mole','흙냄새 나는 꼬맹이들이 감히 내 땅굴 위를 걸어? 이 굴파 장군이 땅째로 뒤집어 주지!'],
-      ['bori','여긴 할머니 텃밭이야! 너희 땅이 아니라고!'],
-      ['mole','흥! 잡초대왕님이 그러셨다. 돌보지 않는 땅은 먼저 차지하는 놈이 임자라고!'],
-      ['narr','둥지가 약해지면 굴파 장군이 나타나고, 장군이 있는 동안 둥지는 가시 방벽으로 보호돼요. 장군은 땅속으로 숨었다가 튀어나오니 조심하세요!'],
+      ['narr','노을이 지는 옥수수밭. 하늘에서 까치들이 도토리를 던져요.'],
+      ['dungsil','나… 이제… 너희 편… 크게 한 방… 맡겨라.'],
+    ],
+    outro:[ ['magpie','깍! 옥수수는 대장님 보물창고에 있다고!'] ] }),
+  mk(11, { title:'하늘의 도둑들', pool:P11,
+    intro:[
+      ['magpie','깍깍! 반짝이는 건 전부 우리 거!'],
+      ['bori','옥수수는 반짝이지도 않잖아!'],
+      ['magpie','…금빛이잖아!'],
+    ],
+    outro:[ ['narr','까치들이 날아간 쪽으로 높다란 옥수숫대 숲이 보여요.'] ] }),
+  mk(12, { title:'옥수수 미로', pool:P11,
+    intro:[ ['narr','키 큰 옥수숫대 사이로 길이 꼬불꼬불 이어져요.'] ],
+    outro:[ ['kong','저 멀리 보물창고 깃발이 보여!'] ] }),
+  mk(13, { title:'보물창고 앞', pool:P11,
+    intro:[
+      ['crow','깍깍! 누가 감히 내 창고 앞에서 소란이냐!'],
+      ['dangchan','대장이 나올 때까지 버티자.'],
+    ],
+    outro:[ ['narr','창고 문이 덜컹 열려요.'] ] }),
+  mk(14, { title:'깍대장의 보물창고', pool:P11, boss:'crow',
+    intro:[
+      ['crow','이 황금 옥수수는 내 최고의 보물이다! 얘들아, 덤벼라!'],
+      ['bori','보물이 아니라 요리 재료야!'],
+      ['narr','깍대장은 부하 까치들을 계속 불러내요.'],
     ],
     outro:[
-      ['mole','끄응… 내 굴이… 알았다, 알았어! 항복이다!'],
-      ['bori','우리 할머니 어디 있어?'],
-      ['mole','노을 지는 호박밭 너머 가시덩굴 성이다. 잡초대왕님이 「햇빛을 주는 손」이 필요하다며 데려가셨지.'],
-      ['kong','햇빛을 주는 손…? 할머니를 왜?'],
-      ['mole','나도 몰라! 그 전에 옥수수밭의 깍대장을 지나야 할걸. 그 녀석은 반짝이는 건 뭐든 훔쳐 가거든.'],
-      ['narr','그때, 땅굴 속에서 감자 하나가 데굴데굴 굴러 나왔어요.'],
-      ['deundeun','하암… 시끄러워서 깼네. 막는 거라면 나한테 맡겨.'],
-      ['narr','새 친구 「감자 방패병」 합류! 튼튼한 몸으로 적을 막아 줘요.'],
-    ]},
-  { ch:1, title:'쨍쨍한 한낮', time:'noon', nestHp:1500, mult:1.15, iv:[2.9,1.6], ramp:150, pool:{aphid:3,hopper:3,snail:2,rat:2}, unlock:'potato',
+      ['crow','깍… 가져가라, 가져가!'],
+      ['pangpang','에헤이! 드디어 바깥 공기다! 쏘는 건 나한테 맡겨!'],
+      ['narr','세 번째 재료 「옥수수 포병」을 구출했어요!'],
+      ['crow','마지막 양파는… 밤의 가시덩굴 성, 잡초대왕님 곁에 있지.'],
+    ]}),
+  mk(15, { title:'어두워지는 숲', pool:P16,
     intro:[
-      ['narr','뜨거운 한낮, 옥수수밭에는 철갑 달팽이와 들쥐 도둑들이 득실거렸어요.'],
-      ['rat','찍찍! 여기 옥수수는 이제 전부 우리 거야!'],
-      ['deundeun','달팽이는 느리지만 딱딱해. 내가 앞을 막을 테니 당근들이 찔러.'],
-      ['bori','좋아, 작전 개시!'],
+      ['narr','밤이 찾아왔어요. 묵직한 장수풍뎅이들의 발소리가 울려요.'],
+      ['beetle','우오오! 성에는 아무도 못 들어간다!'],
+    ],
+    outro:[ ['pangpang','풍뎅이 껍데기, 팝콘으로도 쉽지 않은데?'] ] }),
+  mk(16, { title:'반딧불 길', pool:P16,
+    intro:[
+      ['narr','반딧불이 어두운 길을 비춰 줘요.'],
+      ['kong','흐익, 눈이 매워… 양파 냄새야!'],
+    ],
+    outro:[ ['pangpang','냄새가 점점 진해진다!'] ] }),
+  mk(17, { title:'가시덩굴 성문', pool:P18,
+    intro:[ ['beetle','여기서 끝이다! 성문은 절대 못 지나간다!'] ],
+    outro:[ ['narr','끼이익… 무거운 성문이 열려요.'] ] }),
+  mk(18, { title:'성 안뜰', pool:P18,
+    intro:[
+      ['weedking','여기까지 오다니, 꼬마 농부. 하지만 마지막 재료는 이미 내 것이다.'],
+      ['bori','양파를 돌려줘!'],
+    ],
+    outro:[ ['weedking','매콤 도사여, 저 녀석들을 막아라.'] ] }),
+  mk(19, { title:'세뇌된 매콤 도사', pool:P16, boss:'bwonion',
+    intro:[
+      ['bwonion','흐흐흑… 슬퍼서 우는 게 아니다… 잡초대왕님을 위해… 너희를 눈물 바다에…'],
+      ['bori','매콤 도사! 눈물 마법은 그렇게 쓰는 게 아니잖아!'],
+      ['narr','눈물 방울이 떨어질 곳이 붉게 빛나요. 피하면서 쓰러뜨리면 세뇌가 풀려요!'],
     ],
     outro:[
-      ['narr','옥수수 잎 사이에서 「팡!」 소리가 났어요.'],
-      ['pangpang','에헤이, 쏘는 건 내 전문이지! 팝콘 포탄 맛 좀 볼래?'],
-      ['narr','새 친구 「옥수수 포병」 합류! 멀리서 팝콘 포탄을 쏴요.'],
-    ]},
-  { ch:1, title:'하늘의 도둑들', time:'noon', nestHp:1700, mult:1.2, iv:[2.7,1.5], ramp:150, pool:{aphid:3,hopper:3,snail:2,rat:2,magpie:3}, unlock:'corn',
-    intro:[
-      ['magpie','깍깍! 반짝이는 건 전부 깍대장님께 바친다!'],
-      ['pangpang','하늘에서 도토리를 던지는 녀석들이군. 내 포탄이면 떨어뜨릴 수 있어!'],
-      ['kong','저 녀석들, 할머니 은비녀도 훔쳐 갔을지 몰라!'],
-    ],
-    outro:[
-      ['narr','까치들이 떨어뜨린 보따리에서 매캐한 냄새가 났어요.'],
-      ['maekom','에취! 흐윽… 슬퍼서 우는 거 아니다. 양파라서 그래. 나는 매콤 도사. 눈물 마법으로 도와주마.'],
-      ['narr','새 친구 「양파 마법사」 합류! 눈물 방울로 여러 적을 한꺼번에 공격해요.'],
-    ]},
-  { ch:1, title:'깍대장의 보물창고', time:'noon', nestHp:2000, mult:1.25, iv:[2.7,1.5], ramp:150, pool:{aphid:3,hopper:3,snail:2,rat:3,magpie:3}, unlock:'onion', boss:'crow', bossAt:0.65, bossTime:90,
-    intro:[
-      ['crow','깍깍깍! 내 보물창고에 들어온 꼬마 농부라니! 그 반짝이는 쇠스랑, 내가 가져가 주마!'],
-      ['bori','할머니 은비녀도 네가 가져갔지? 돌려줘!'],
-      ['crow','보물은 먼저 줍는 놈이 임자다! 얘들아, 덤벼라!'],
-      ['narr','깍대장은 부하 까치들을 계속 불러내요. 옥수수 포병과 양파 마법사로 하늘을 정리하세요!'],
-    ],
-    outro:[
-      ['crow','깍… 내 보물… 가져가라, 가져가! 이 은비녀도!'],
-      ['bori','할머니 거다…!'],
-      ['crow','잡초대왕이 그러더군. 너희 할머니 밭이 햇빛이 제일 잘 드는 땅이라고. 그 비밀을 캐내려고 데려간 거야.'],
-      ['dangchan','노을이 지기 전에 호박밭으로 가자.'],
-    ]},
-  { ch:2, title:'장수풍뎅이 돌격대', time:'sunset', nestHp:2000, mult:1.3, iv:[2.6,1.4], ramp:160, pool:{aphid:3,hopper:3,snail:2,rat:3,magpie:2,beetle:1},
-    intro:[
-      ['narr','호박밭으로 가는 길, 묵직한 발소리가 울렸어요.'],
-      ['beetle','우오오! 잡초대왕님의 성에는 아무도 못 지나간다!'],
-      ['deundeun','저 뿔… 정면으로 받으면 아프겠는데. 그래도 막아 볼게.'],
-    ],
-    outro:[
-      ['narr','쓰러진 풍뎅이 너머로, 커다란 호박 하나가 덩굴에 칭칭 감겨 있었어요.'],
-      ['bori','잠깐, 이 호박… 숨을 쉬고 있어!'],
-    ]},
-  { ch:2, title:'호박밭의 거인', time:'sunset', nestHp:2200, mult:1.38, iv:[2.6,1.4], ramp:160, pool:{aphid:3,hopper:3,snail:2,rat:3,magpie:3,beetle:1}, unlock:'pumpkin',
-    intro:[
-      ['dungsil','…누가… 덩굴을… 풀어 줬나… 고맙다… 작은 농부…'],
-      ['bori','할머니가 키운 호박이야! 축제 때마다 제일 컸던!'],
-      ['dungsil','할머니… 기억한다… 따뜻한 손… 나도… 싸운다…'],
-      ['narr','새 친구 「호박 골렘」 합류! 비싸지만 엄청나게 튼튼하고 강해요.'],
-    ],
-    outro:[
-      ['narr','해가 지고, 가시덩굴 성이 붉은 눈을 번뜩였어요.'],
-      ['weedking','여기까지 왔느냐, 꼬마 농부. 좋다. 이 땅이 어떻게 내 것이 되는지 똑똑히 봐라!'],
-    ]},
-  { ch:2, title:'잡초대왕', time:'night', nestHp:2400, mult:1.38, iv:[3.0,1.7], ramp:160, pool:{aphid:3,hopper:3,snail:2,rat:3,magpie:3,beetle:2}, boss:'weedking', bossAt:0.7, bossTime:70,
-    intro:[
-      ['granny','보리야! 오지 마라, 위험해!', 'R'],
-      ['bori','할머니! 조금만 기다려요!'],
-      ['weedking','아무도 나를 심어 주지 않았다. 아무도 물을 주지 않았다. 밭 구석에서 뽑히고, 밟히고…'],
-      ['weedking','그래서 내가 직접 이 밭을 전부 가지기로 했다!'],
-      ['kong','…너도 원래는 씨앗이었구나.'],
-      ['weedking','시끄럽다! 가시덩굴이여, 저 녀석들을 삼켜라!'],
-      ['narr','잡초대왕은 땅에서 가시 뿌리를 솟구치게 해요. 바닥이 붉게 빛나면 피하세요!'],
-    ],
-    outro:[
-      ['weedking','크윽… 왜… 왜 끝까지 날 뽑지 않는 거냐…'],
-      ['bori','할머니가 그랬어. 씨앗은 믿어 주는 사람 손에서 깨어난다고. 너한테도 자리를 줄게.'],
-      ['granny','그래. 밭 한쪽은 원래 들꽃 자리란다. 거기서 마음껏 햇빛을 받으렴.'],
-      ['narr','보리가 물뿌리개로 물을 주자, 잡초대왕의 가시가 하나둘 떨어지고… 그 자리에 보랏빛 엉겅퀴 꽃이 피어났어요.'],
-      ['weedking','…따뜻하군. 이게… 햇빛이었나.', null, 'happy'],
-      ...ENDING_EXTRA,
-    ]},
+      ['maekom','에취…! 흐윽… 정신이 드는군. 미안하다, 보리야.'],
+      ['narr','마지막 재료 「양파 마법사」를 구출했어요! 무지개 채소 수프 재료를 모두 되찾았어요!'],
+      ['weedking','흥… 재료를 되찾았다고 끝난 게 아니다. 요리대회장에서 보자, 꼬마 농부!'],
+      ['bori','좋아, 누가 이기나 해 보자!'],
+      ...TO_BE_CONTINUED,
+    ]}),
 ];
 </script>
 <script>// ================= GAME =================
@@ -1362,7 +1401,9 @@ const VARIANTS = {
   shiny:  { name:'레어',   icon:'★', mul:1.5, chance:0.08,  col:'#ffe066', bg:'#8a5a10' },
   legend: { name:'유니크', icon:'◆', mul:2.2, chance:0.015, col:'#f0c8ff', bg:'#5a2a8a' },
 };
-const UNLOCK_AT = { sprout:0, carrot:1, potato:3, corn:4, onion:5, pumpkin:7 };
+// 구출한 재료가 합류하는 시점 (클리어한 스테이지 수)
+const UNLOCK_AT = { sprout:0, carrot:0, potato:5, pumpkin:10, corn:15, onion:20 };
+const unitAvail = k => UNLOCK_AT[k] <= Math.max(G ? G.si : 0, SAVE.cleared);
 const ENEMIES = {
   aphid:    { name:'진딧물',     art:'aphid',    hp:34,   atk:5,  range:22,  speed:62, rate:0.8, scale:0.9,  reward:4,   ad:0.3 },
   hopper:   { name:'메뚜기 도적', art:'hopper',   hp:52,   atk:9,  range:28,  speed:90, rate:0.85,scale:0.85, reward:6,   ad:0.3 },
@@ -1372,6 +1413,8 @@ const ENEMIES = {
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
   mole:     { name:'두더지 장군 굴파', art:'mole', hp:1900, atk:36, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
   crow:     { name:'깍대장',      art:'crow',     hp:2700, atk:28, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
+  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:2300, atk:34, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
+  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:3000, atk:26, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
   weedking: { name:'잡초대왕',    art:'weedking', hp:3200, atk:32, range:90, speed:14, rate:1.7, scale:1.0,  reward:300, ad:0.6, splash:70, boss:true },
 };
 const SC = 1.32;
@@ -1384,8 +1427,8 @@ const store = {
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
 const freshSave = () => ({ cleared:0, stars:[], seeds:0, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
-let SAVE = store.get('bori2_save') || freshSave();
-const persist = () => store.set('bori2_save', SAVE);
+let SAVE = store.get('bori3_save') || freshSave();
+const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
 const UPGRADES = [
@@ -1581,7 +1624,7 @@ function drawTalkChars(){
     const arr = t[side]; if (!arr) continue;
     for (let j = arr.length-1; j >= 0; j--){
       const who = arr[j], sp = SPEAKERS[who], act = t.active === who;
-      const big = ['mole','crow','weedking'].includes(sp.art);
+      const big = !!sp.big;
       const s = (big ? 4 : 6) - (j ? 1 : 0) - (PORTRAIT ? 1 : 0);
       const x = side === 'L' ? (j ? W*0.11 : W*0.27) : (j ? W*0.89 : W*0.73);
       const jump = act && t.bump > 0 ? Math.round(Math.sin((0.25-t.bump)/0.25*Math.PI)*3)*s : 0;
@@ -1590,7 +1633,7 @@ function drawTalkChars(){
       ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(-s*12, jump-s, s*24, s*2);
       if (!act) ctx.filter = 'brightness(0.62) saturate(0.7)';
       const happy = !!(t.happy && t.happy[who]);
-      blitChar(sp.art, 'i', Math.floor(((T + j) % IDLE_P)/(IDLE_P/NF)) % NF, side === 'R', s, happy);
+      blitChar(sp.art, 'i', Math.floor(((T + j) % IDLE_P)/(IDLE_P/NF)) % NF, side === 'R', s, happy, sp.vk);
       ctx.filter = 'none';
       if (who === 'granny' && side === 'R'){ ctx.fillStyle = '#3e6a22'; for (let i=0;i<3;i++) ctx.fillRect(-s*11, -s*(10+i*8), s*22, s*2); }
       ctx.restore();
@@ -1634,7 +1677,7 @@ const compostDmg = () => 90 * (1 + 0.3*(SAVE.lv.compost-1));
 function buildCards(){
   const el = $('cards'); el.innerHTML = '';
   UNIT_ORDER.forEach((k, i) => {
-    const d = UNITS[k], locked = UNLOCK_AT[k] > G.si;
+    const d = UNITS[k], locked = !unitAvail(k);
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
     if (!locked){
@@ -1663,7 +1706,7 @@ function newUnit(side, k, def, x){
   return { side, kind:k, def, x, y: GROUND + rand(-2,28), hp:st.hp, maxHp:st.hp, atk:st.atk, timer:0.3, a:0, hitDone:false, flash:0, walk:rand(0,6), moving:false, seed:rand(0,10), buff:false, rj: rand(0,16), born:0 };
 }
 function spawnAlly(k){
-  if (!G || G.state !== 'play' || UNLOCK_AT[k] > G.si) return;
+  if (!G || G.state !== 'play' || !unitAvail(k)) return;
   const d = UNITS[k];
   if (G.sun < d.cost || G.cds[k] > 0) return;
   G.sun -= d.cost; G.cds[k] = d.cd;
@@ -1805,6 +1848,28 @@ function bossAI(u, dt){
       for (let i=0;i<3;i++) spawnEnemy('magpie', u.x + 20 + i*24);
       text(u.x, GROUND - 160, '얘들아, 덤벼라!', '#d8c8ff', 22);
     }
+  } else if (u.boss === 'bwpumpkin'){
+    if (u.bt <= 0){
+      u.bt = 8;
+      const front = alliesAndHero().reduce((mx, a) => Math.max(mx, a.x), G.barn.x + 150);
+      const tx = clamp(front, G.barn.x + 120, u.x - 20);
+      G.warns.push({ x:tx, r:85, t:0, dur:1.2, dmg:55*m });
+      text(u.x, GROUND - 170, '호박 내려찍기!', '#ffb070', 22);
+    }
+  } else if (u.boss === 'bwonion'){
+    if (u.bt <= 0){
+      u.bt = 9;
+      const tgs = alliesAndHero().slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      if (!tgs.length) tgs.push(G.hero);
+      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:55, t:-rand(0,0.4), dur:1.2, dmg:42*m });
+      text(u.x, GROUND - 170, '눈물 소나기!', '#c8a8ff', 22);
+    }
+    if (!u.summoned && u.hp < u.maxHp*0.5){
+      u.summoned = true;
+      for (let i=0;i<3;i++) spawnEnemy('magpie', u.x + 20 + i*20);
+      spawnEnemy('beetle', u.x + 40);
+      text(u.x, GROUND - 200, '흐흑… 다들 나와라…', '#c8a8ff', 22);
+    }
   } else if (u.boss === 'weedking'){
     if (u.bt <= 0){
       u.bt = 8.5;
@@ -1941,7 +2006,7 @@ function update(dt){
 function endBattle(win){
   G.state = 'end'; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
   const si = G.si, r = G.barn.hp / G.barn.maxHp;
-  const par = 150 + 30*si;
+  const par = 150 + 15*si;
   const stars = win ? Math.max(1, 3 - (r < 0.7 ? 1 : 0) - (G.time > par ? 1 : 0) - (r < 0.35 ? 1 : 0)) : 0;
   const first = win && si >= SAVE.cleared;
   let seeds = win ? Math.round((40 + 20*si + stars*15) * (first ? 1 : 0.5)) : 10 + G.kills;
@@ -2026,24 +2091,26 @@ function recolor(src, vk){
     let [h,sat,l] = rgb2hsl(d[i],d[i+1],d[i+2]);
     if (l < 0.25) continue;                 // 눈·입 같은 어두운 부분은 유지
     if (vk === 'shiny'){ h = 0.13; sat = Math.min(1, sat*0.5 + 0.55); l = Math.min(0.9, l*1.08); }
+    else if (vk === 'evil'){ h = 0.78 + (h - 0.5)*0.08; sat = Math.min(1, sat*0.6 + 0.35); l = l*0.72; }
     else { h = (h + 0.55) % 1; sat = Math.min(1, sat + 0.25); }
     const [r,g,b] = hsl2rgb(h,sat,l); d[i]=r; d[i+1]=g; d[i+2]=b;
   }
   x.putImageData(im,0,0);
   return c;
 }
-function sprite(art, mode, f, happy, vk){
+function sprite(art, mode, f, happy, vk, K){
+  K = K || PIXK[art];
   if (vk){
-    const key = art+'|'+mode+f+'|'+vk;
+    const key = art+'|'+mode+f+'|'+vk+'|'+K;
     let c = SPRC.get(key);
-    if (!c){ c = recolor(sprite(art, mode, f, happy), vk); SPRC.set(key, c); }
+    if (!c){ c = recolor(sprite(art, mode, f, happy, null, K), vk); SPRC.set(key, c); }
     return c;
   }
-  const key = art+'|'+mode+f+(happy?'h':'');
+  const key = art+'|'+mode+f+(happy?'h':'')+'|'+K;
   let c = SPRC.get(key);
   if (!c){
     const pose = poseOf(mode, f); pose.happy = !!happy;
-    c = pixelize(x => ART.draw(x, art, pose), BOUNDS[art], PIXK[art]);
+    c = pixelize(x => ART.draw(x, art, pose), BOUNDS[art], K);
     SPRC.set(key, c);
   }
   return c;
@@ -2054,8 +2121,8 @@ function frameOf(u){
   return ['i', Math.floor((((T+u.seed) % IDLE_P)) / (IDLE_P/NF)) % NF];
 }
 // 현재 원점에 스프라이트를 s배(화면 px/픽셀)로 찍음
-function blitChar(art, mode, f, flip, s=PS, happy, vk){
-  const c = sprite(art, mode, f, happy, vk);
+function blitChar(art, mode, f, flip, s=PS, happy, vk, K){
+  const c = sprite(art, mode, f, happy, vk, K);
   if (flip) ctx.scale(-1,1);
   ctx.drawImage(c, c.offX*s, c.offY*s, c.width*s, c.height*s);
   return c;
@@ -2092,8 +2159,8 @@ function drawUnit(u, camX){
     ctx.fillStyle = '#7a5630'; ctx.fillRect(x-30, GROUND, 60, 9); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x-21, GROUND-6, 42, 6); ctx.fillRect(x-30, GROUND+6, 60, 3);
     return;
   }
-  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = PIXK[art];
-  const spr = sprite(art, 'i', 0);
+  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = d.pk || PIXK[art], vk = u.var || d.tint;
+  const spr = sprite(art, 'i', 0, false, null, K);
   const sw = spr.width*PS*0.32;
   ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(x - sw, y - 3, sw*2, 6);
   if (u.buff){ ctx.fillStyle = 'rgba(255,220,90,.55)'; ctx.fillRect(x - sw*0.8, y - 3, sw*1.6, 3); }
@@ -2103,8 +2170,12 @@ function drawUnit(u, camX){
   const [mode, f] = frameOf(u);
   if (u.born !== undefined && u.born < 0.2){ u.born += 1/60; ctx.translate(0, Math.round((1 - u.born/0.2)*4)*PS); }
   if (u.flash > 0) ctx.translate(0, PS);
-  blitChar(art, mode, f, flip, PS, false, u.var);
+  blitChar(art, mode, f, flip, PS, false, vk, K);
   ctx.restore();
+  if (d.tint === 'evil'){ // 세뇌 오라
+    for (let i=0;i<4;i++){ const a = T*2.4 + i*1.57; const px = snap(x + Math.cos(a)*spr.width*1.3), py = snap(y + spr.offY*PS*0.55 + Math.sin(a)*spr.height*0.9);
+      ctx.fillStyle = i%2 ? '#c070ff' : '#ff4a6a'; ctx.fillRect(px, py, PS*2, PS*2); }
+  }
   u._top = y + spr.offY*PS;
   if (u.var){ // 반짝이 파티클
     const v = VARIANTS[u.var], ph = T*4 + u.seed;
@@ -2361,7 +2432,7 @@ function drawParade(){
 }
 
 function drawEnding(){
-  const cast = ['granny','hero','sprout','carrot','potato','corn','onion','pumpkin','mole','crow','weedking'];
+  const cast = ['granny','hero','sprout','carrot','potato','pumpkin','corn','onion','mole','crow'];
   const n = cast.length;
   for (let i=0;i<n;i++){
     const x = 60 + i*(W-120)/(n-1), art = cast[i];

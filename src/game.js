@@ -35,7 +35,9 @@ const VARIANTS = {
   shiny:  { name:'레어',   icon:'★', mul:1.5, chance:0.08,  col:'#ffe066', bg:'#8a5a10' },
   legend: { name:'유니크', icon:'◆', mul:2.2, chance:0.015, col:'#f0c8ff', bg:'#5a2a8a' },
 };
-const UNLOCK_AT = { sprout:0, carrot:1, potato:3, corn:4, onion:5, pumpkin:7 };
+// 구출한 재료가 합류하는 시점 (클리어한 스테이지 수)
+const UNLOCK_AT = { sprout:0, carrot:0, potato:5, pumpkin:10, corn:15, onion:20 };
+const unitAvail = k => UNLOCK_AT[k] <= Math.max(G ? G.si : 0, SAVE.cleared);
 const ENEMIES = {
   aphid:    { name:'진딧물',     art:'aphid',    hp:34,   atk:5,  range:22,  speed:62, rate:0.8, scale:0.9,  reward:4,   ad:0.3 },
   hopper:   { name:'메뚜기 도적', art:'hopper',   hp:52,   atk:9,  range:28,  speed:90, rate:0.85,scale:0.85, reward:6,   ad:0.3 },
@@ -45,6 +47,8 @@ const ENEMIES = {
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
   mole:     { name:'두더지 장군 굴파', art:'mole', hp:1900, atk:36, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
   crow:     { name:'깍대장',      art:'crow',     hp:2700, atk:28, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
+  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:2300, atk:34, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
+  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:3000, atk:26, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
   weedking: { name:'잡초대왕',    art:'weedking', hp:3200, atk:32, range:90, speed:14, rate:1.7, scale:1.0,  reward:300, ad:0.6, splash:70, boss:true },
 };
 const SC = 1.32;
@@ -57,8 +61,8 @@ const store = {
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
 const freshSave = () => ({ cleared:0, stars:[], seeds:0, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
-let SAVE = store.get('bori2_save') || freshSave();
-const persist = () => store.set('bori2_save', SAVE);
+let SAVE = store.get('bori3_save') || freshSave();
+const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
 const UPGRADES = [
@@ -254,7 +258,7 @@ function drawTalkChars(){
     const arr = t[side]; if (!arr) continue;
     for (let j = arr.length-1; j >= 0; j--){
       const who = arr[j], sp = SPEAKERS[who], act = t.active === who;
-      const big = ['mole','crow','weedking'].includes(sp.art);
+      const big = !!sp.big;
       const s = (big ? 4 : 6) - (j ? 1 : 0) - (PORTRAIT ? 1 : 0);
       const x = side === 'L' ? (j ? W*0.11 : W*0.27) : (j ? W*0.89 : W*0.73);
       const jump = act && t.bump > 0 ? Math.round(Math.sin((0.25-t.bump)/0.25*Math.PI)*3)*s : 0;
@@ -263,7 +267,7 @@ function drawTalkChars(){
       ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(-s*12, jump-s, s*24, s*2);
       if (!act) ctx.filter = 'brightness(0.62) saturate(0.7)';
       const happy = !!(t.happy && t.happy[who]);
-      blitChar(sp.art, 'i', Math.floor(((T + j) % IDLE_P)/(IDLE_P/NF)) % NF, side === 'R', s, happy);
+      blitChar(sp.art, 'i', Math.floor(((T + j) % IDLE_P)/(IDLE_P/NF)) % NF, side === 'R', s, happy, sp.vk);
       ctx.filter = 'none';
       if (who === 'granny' && side === 'R'){ ctx.fillStyle = '#3e6a22'; for (let i=0;i<3;i++) ctx.fillRect(-s*11, -s*(10+i*8), s*22, s*2); }
       ctx.restore();
@@ -307,7 +311,7 @@ const compostDmg = () => 90 * (1 + 0.3*(SAVE.lv.compost-1));
 function buildCards(){
   const el = $('cards'); el.innerHTML = '';
   UNIT_ORDER.forEach((k, i) => {
-    const d = UNITS[k], locked = UNLOCK_AT[k] > G.si;
+    const d = UNITS[k], locked = !unitAvail(k);
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
     if (!locked){
@@ -336,7 +340,7 @@ function newUnit(side, k, def, x){
   return { side, kind:k, def, x, y: GROUND + rand(-2,28), hp:st.hp, maxHp:st.hp, atk:st.atk, timer:0.3, a:0, hitDone:false, flash:0, walk:rand(0,6), moving:false, seed:rand(0,10), buff:false, rj: rand(0,16), born:0 };
 }
 function spawnAlly(k){
-  if (!G || G.state !== 'play' || UNLOCK_AT[k] > G.si) return;
+  if (!G || G.state !== 'play' || !unitAvail(k)) return;
   const d = UNITS[k];
   if (G.sun < d.cost || G.cds[k] > 0) return;
   G.sun -= d.cost; G.cds[k] = d.cd;
@@ -478,6 +482,28 @@ function bossAI(u, dt){
       for (let i=0;i<3;i++) spawnEnemy('magpie', u.x + 20 + i*24);
       text(u.x, GROUND - 160, '얘들아, 덤벼라!', '#d8c8ff', 22);
     }
+  } else if (u.boss === 'bwpumpkin'){
+    if (u.bt <= 0){
+      u.bt = 8;
+      const front = alliesAndHero().reduce((mx, a) => Math.max(mx, a.x), G.barn.x + 150);
+      const tx = clamp(front, G.barn.x + 120, u.x - 20);
+      G.warns.push({ x:tx, r:85, t:0, dur:1.2, dmg:55*m });
+      text(u.x, GROUND - 170, '호박 내려찍기!', '#ffb070', 22);
+    }
+  } else if (u.boss === 'bwonion'){
+    if (u.bt <= 0){
+      u.bt = 9;
+      const tgs = alliesAndHero().slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      if (!tgs.length) tgs.push(G.hero);
+      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:55, t:-rand(0,0.4), dur:1.2, dmg:42*m });
+      text(u.x, GROUND - 170, '눈물 소나기!', '#c8a8ff', 22);
+    }
+    if (!u.summoned && u.hp < u.maxHp*0.5){
+      u.summoned = true;
+      for (let i=0;i<3;i++) spawnEnemy('magpie', u.x + 20 + i*20);
+      spawnEnemy('beetle', u.x + 40);
+      text(u.x, GROUND - 200, '흐흑… 다들 나와라…', '#c8a8ff', 22);
+    }
   } else if (u.boss === 'weedking'){
     if (u.bt <= 0){
       u.bt = 8.5;
@@ -614,7 +640,7 @@ function update(dt){
 function endBattle(win){
   G.state = 'end'; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
   const si = G.si, r = G.barn.hp / G.barn.maxHp;
-  const par = 150 + 30*si;
+  const par = 150 + 15*si;
   const stars = win ? Math.max(1, 3 - (r < 0.7 ? 1 : 0) - (G.time > par ? 1 : 0) - (r < 0.35 ? 1 : 0)) : 0;
   const first = win && si >= SAVE.cleared;
   let seeds = win ? Math.round((40 + 20*si + stars*15) * (first ? 1 : 0.5)) : 10 + G.kills;
@@ -699,24 +725,26 @@ function recolor(src, vk){
     let [h,sat,l] = rgb2hsl(d[i],d[i+1],d[i+2]);
     if (l < 0.25) continue;                 // 눈·입 같은 어두운 부분은 유지
     if (vk === 'shiny'){ h = 0.13; sat = Math.min(1, sat*0.5 + 0.55); l = Math.min(0.9, l*1.08); }
+    else if (vk === 'evil'){ h = 0.78 + (h - 0.5)*0.08; sat = Math.min(1, sat*0.6 + 0.35); l = l*0.72; }
     else { h = (h + 0.55) % 1; sat = Math.min(1, sat + 0.25); }
     const [r,g,b] = hsl2rgb(h,sat,l); d[i]=r; d[i+1]=g; d[i+2]=b;
   }
   x.putImageData(im,0,0);
   return c;
 }
-function sprite(art, mode, f, happy, vk){
+function sprite(art, mode, f, happy, vk, K){
+  K = K || PIXK[art];
   if (vk){
-    const key = art+'|'+mode+f+'|'+vk;
+    const key = art+'|'+mode+f+'|'+vk+'|'+K;
     let c = SPRC.get(key);
-    if (!c){ c = recolor(sprite(art, mode, f, happy), vk); SPRC.set(key, c); }
+    if (!c){ c = recolor(sprite(art, mode, f, happy, null, K), vk); SPRC.set(key, c); }
     return c;
   }
-  const key = art+'|'+mode+f+(happy?'h':'');
+  const key = art+'|'+mode+f+(happy?'h':'')+'|'+K;
   let c = SPRC.get(key);
   if (!c){
     const pose = poseOf(mode, f); pose.happy = !!happy;
-    c = pixelize(x => ART.draw(x, art, pose), BOUNDS[art], PIXK[art]);
+    c = pixelize(x => ART.draw(x, art, pose), BOUNDS[art], K);
     SPRC.set(key, c);
   }
   return c;
@@ -727,8 +755,8 @@ function frameOf(u){
   return ['i', Math.floor((((T+u.seed) % IDLE_P)) / (IDLE_P/NF)) % NF];
 }
 // 현재 원점에 스프라이트를 s배(화면 px/픽셀)로 찍음
-function blitChar(art, mode, f, flip, s=PS, happy, vk){
-  const c = sprite(art, mode, f, happy, vk);
+function blitChar(art, mode, f, flip, s=PS, happy, vk, K){
+  const c = sprite(art, mode, f, happy, vk, K);
   if (flip) ctx.scale(-1,1);
   ctx.drawImage(c, c.offX*s, c.offY*s, c.width*s, c.height*s);
   return c;
@@ -765,8 +793,8 @@ function drawUnit(u, camX){
     ctx.fillStyle = '#7a5630'; ctx.fillRect(x-30, GROUND, 60, 9); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x-21, GROUND-6, 42, 6); ctx.fillRect(x-30, GROUND+6, 60, 3);
     return;
   }
-  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = PIXK[art];
-  const spr = sprite(art, 'i', 0);
+  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = d.pk || PIXK[art], vk = u.var || d.tint;
+  const spr = sprite(art, 'i', 0, false, null, K);
   const sw = spr.width*PS*0.32;
   ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(x - sw, y - 3, sw*2, 6);
   if (u.buff){ ctx.fillStyle = 'rgba(255,220,90,.55)'; ctx.fillRect(x - sw*0.8, y - 3, sw*1.6, 3); }
@@ -776,8 +804,12 @@ function drawUnit(u, camX){
   const [mode, f] = frameOf(u);
   if (u.born !== undefined && u.born < 0.2){ u.born += 1/60; ctx.translate(0, Math.round((1 - u.born/0.2)*4)*PS); }
   if (u.flash > 0) ctx.translate(0, PS);
-  blitChar(art, mode, f, flip, PS, false, u.var);
+  blitChar(art, mode, f, flip, PS, false, vk, K);
   ctx.restore();
+  if (d.tint === 'evil'){ // 세뇌 오라
+    for (let i=0;i<4;i++){ const a = T*2.4 + i*1.57; const px = snap(x + Math.cos(a)*spr.width*1.3), py = snap(y + spr.offY*PS*0.55 + Math.sin(a)*spr.height*0.9);
+      ctx.fillStyle = i%2 ? '#c070ff' : '#ff4a6a'; ctx.fillRect(px, py, PS*2, PS*2); }
+  }
   u._top = y + spr.offY*PS;
   if (u.var){ // 반짝이 파티클
     const v = VARIANTS[u.var], ph = T*4 + u.seed;
@@ -1034,7 +1066,7 @@ function drawParade(){
 }
 
 function drawEnding(){
-  const cast = ['granny','hero','sprout','carrot','potato','corn','onion','pumpkin','mole','crow','weedking'];
+  const cast = ['granny','hero','sprout','carrot','potato','pumpkin','corn','onion','mole','crow'];
   const n = cast.length;
   for (let i=0;i<n;i++){
     const x = 60 + i*(W-120)/(n-1), art = cast[i];
