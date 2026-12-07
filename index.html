@@ -1678,15 +1678,14 @@ const store = {
 const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
 SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
+// 스킬 3종(회복·폭탄·햇빛+)은 강화 없음: 항상 기본 효과
+SAVE.lv.water = 1; SAVE.lv.compost = 1; SAVE.lv.sun = 1;
 const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
 const UPGRADES = [
   { key:'hero',    name:'보리',        art:'hero',    base:60, desc:'체력·공격력 +15% · Lv3★ Lv5👑' },
   ...UNIT_ORDER.map(k => ({ key:k, name:UNITS[k].name, art:UNITS[k].art, base:[30,40,50,60,70,90][UNIT_ORDER.indexOf(k)], desc:'체력·공격력 +15% · Lv3★ Lv5👑', unit:true })),
-  { key:'water',   name:'물뿌리개',    icon:'water',   base:50, desc:'회복량↑ 재사용↓' },
-  { key:'compost', name:'퇴비 폭탄',   icon:'compost', base:50, desc:'피해량 +30%' },
-  { key:'sun',     name:'햇빛 농사',   icon:'sun',     base:60, desc:'시작 햇빛·충전 속도↑' },
 ];
 const upCost = u => u.base * (SAVE.lv[u.key]||1);
 // ---- 스킬트리: Lv3에서 특성 A/B 중 하나, Lv5에서 각성
@@ -1837,7 +1836,7 @@ function renderShop(){
   for (const k of [...avail, 'etc', 'eq']){
     const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
     if (k === 'eq'){ const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; cv.style.width = cv.style.height = '40px'; drawEqIcon(cv, SAVE.equip.helm || 'pk', 'helm', SAVE.items.length ? '#ffe6b8' : '#ddd'); b.appendChild(cv); b.title = '보리 장비'; }
-    else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리 · 스킬'; }
+    else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리'; }
     else { b.appendChild(iconCanvas(UNITS[k].art, 40)); b.title = UNITS[k].name; }
     b.onclick = () => { treeTab = k; renderShop(); };
     tabs.appendChild(b);
