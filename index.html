@@ -137,6 +137,22 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tnode.awake.picked{background:#ffe680}
 .tnode.locked{opacity:.6}
 #shopList.etc{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#shopList.eq{display:flex;flex-direction:column;gap:8px}
+.eqtop{display:flex;gap:10px;align-items:center;background:#fff;border:4px solid var(--ol);padding:8px;box-shadow:0 4px 0 var(--ol)}
+.eqtop canvas{border:3px solid var(--ol);flex:none}
+.eqnote{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.35}
+.eqnote b{font-size:18px;font-weight:400}
+.eqrow{display:flex;align-items:center;gap:8px;background:#fff;border:4px solid var(--ol);padding:6px 8px;box-shadow:0 4px 0 var(--ol)}
+.eqh{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.3}
+.eqh b{font-size:18px;font-weight:400}
+.eqopts{display:flex;gap:6px}
+.eqbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:#fff8ea;font-size:13px;min-width:64px}
+.eqbtn canvas{border:3px solid var(--ol)}
+.eqbtn.on{background:#ffd24a;transform:translateY(-3px)}
+.eqbtn.lock{opacity:.6}
+.drop{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px;padding:6px 10px;background:#fff6d0;border:3px solid var(--ol);text-align:left}
+.drop canvas{width:56px;height:56px;border:3px solid var(--ol);image-rendering:pixelated}
+.drop b{color:#c0501a}
 html.portrait .trow{grid-template-columns:1fr}
 html.portrait #shopList.etc{grid-template-columns:1fr}
 /* 일시정지 */
@@ -492,34 +508,101 @@ function squash(p, fn, amt=0.04){
 function lean(k, fn){ c.save(); c.translate(k*4,0); c.rotate(k*0.08); fn(); c.restore(); }
 
 // ================== 주인공 보리 / 할머니 (시안 스타일) ==================
+// ---- 보리 장비 (pk = 호박 세트, on = 양파 세트) ----
+const EQC = {
+  pk: { main:'#f0902e', dark:'#c0601a', light:'#ffc070', trim:'#6a9a3a', trimD:'#4a7a2a' },
+  on: { main:'#b47ad8', dark:'#8a52b0', light:'#f0e2fa', trim:'#f6eefc', trimD:'#5aa040' },
+};
+function eqHelm(s){
+  const q = EQC[s];
+  if (s === 'pk'){
+    D('M50 86 Q46 40 100 34 Q154 40 150 86 Q126 74 100 74 Q74 74 50 86 Z', q.main, SV);
+    Q(100,36,94,56,100,74,3.5,q.dark); Q(74,44,64,62,70,78,3.5,q.dark); Q(126,44,136,62,130,78,3.5,q.dark);
+    alpha(0.5,()=>E(80,50,10,6,q.light,0,-0.4));
+    RR(93,18,14,20,4,q.trim,4); D('M106 26 Q124 14 128 28 Q116 34 106 30 Z',q.trim,3.5);
+  } else {
+    D('M50 86 Q46 50 100 22 Q154 50 150 86 Q126 74 100 74 Q74 74 50 86 Z', q.main, SV);
+    Q(100,24,88,52,92,74,3,q.light); Q(100,24,112,52,108,74,3,q.light); Q(100,24,70,50,66,80,3,q.light); Q(100,24,130,50,134,80,3,q.light);
+    L(100,24,100,8,5,q.trimD); L(100,14,112,4,4.5,q.trimD); L(100,16,90,6,4.5,q.trimD);
+  }
+  RR(56,74,88,10,4,q.dark,4);
+}
+function eqArmor(s){
+  const q = EQC[s];
+  D('M68 132 Q100 120 132 132 L132 162 Q132 176 118 176 L82 176 Q68 176 68 162 Z', q.main, SV);
+  if (s === 'pk'){ Q(90,126,84,150,88,174,3.5,q.dark); Q(110,126,116,150,112,174,3.5,q.dark); alpha(0.45,()=>E(80,140,6,9,q.light,0)); RR(68,152,64,9,3,q.trim,3.5); C(100,156,5,'#ffd24a',3); }
+  else { Q(72,140,100,150,128,140,3.5,q.light); Q(72,154,100,164,128,154,3.5,q.light); RR(88,124,24,8,3,q.trim,3.5); }
+}
+function eqWeapon(s){   // 회전 좌표계: 손잡이 (0,0) 근처, 위쪽이 -y
+  const q = EQC[s];
+  if (s === 'pk'){
+    L(0,28,0,-70,11); L(0,28,0,-70,5,'#6a8a3a');
+    Q(-6,-10,8,-30,-6,-50,3,q.trimD);
+    C(0,-88,20,q.main,SV); Q(0,-108,-8,-88,0,-68,3.5,q.dark); Q(-12,-104,-22,-88,-12,-72,3,q.dark); Q(12,-104,22,-88,12,-72,3,q.dark);
+    alpha(0.5,()=>E(-8,-96,5,4,q.light,0)); RR(-4,-116,8,10,3,q.trim,3.5);
+  } else {
+    L(0,24,0,-14,10); L(0,24,0,-14,4,'#6a4a2a'); C(0,26,5,q.main,3);
+    RR(-18,-20,36,9,4,q.main,4);
+    D('M-8 -20 L-8 -96 L0 -114 L8 -96 L8 -20 Z', q.light, SV);
+    L(0,-24,0,-100,2.5,q.main);
+  }
+}
+function eqShield(s, x, y){
+  const q = EQC[s];
+  if (s === 'pk'){ E(x,y,19,23,q.main,SV); Q(x,y-22,x-6,y,x,y+22,3.5,q.dark); Q(x-10,y-20,x-18,y,x-10,y+20,3,q.dark); Q(x+10,y-20,x+18,y,x+10,y+20,3,q.dark); RR(x-4,y-32,8,10,3,q.trim,3.5); }
+  else { C(x,y,22,q.main,SV); C(x,y,15,q.light,3.5); C(x,y,8,q.main,3); C(x,y,2.5,q.light,0); }
+}
+function eqBoot(s, x){
+  const q = EQC[s];
+  D(`M${x-8} 174 L${x+6} 174 L${x+6} 182 Q${x+18} 182 ${x+18} 190 L${x-8} 190 Z`, q.main, 4);
+  RR(x-10,170,18,7,3,s==='pk'?q.trim:q.trim,3.5);
+}
 function hero(p){
-  const sw = swingOf(p), b = bobOf(p)*2.2, k = atkK(p);
+  const sw = swingOf(p), b = bobOf(p)*2.2, k = atkK(p), eq = p.eq || {};
   V(0.46,()=>{
     sleg(88,170,sw); sleg(112,170,-sw);
+    if (eq.boots){ eqBoot(eq.boots, 88 + Math.sin(sw)*12); eqBoot(eq.boots, 112 + Math.sin(-sw)*12); }
     c.translate(0,-b);
     stick(74,140,60,150,54+sw*8,164);
-    // 몸: 셔츠 + 멜빵바지
-    RR(70,126,60,24,12,'#ffd86a',SV);
-    D('M72 140 L128 140 L128 162 Q128 174 116 174 L84 174 Q72 174 72 162 Z','#5b8fd6',SV);
-    L(80,128,82,142,4); L(120,128,118,142,4); RR(90,148,20,12,3,'#7aa8e6',3.5);
+    // 몸: 셔츠 + 멜빵바지 (또는 갑옷)
+    if (eq.armor) eqArmor(eq.armor);
+    else {
+      RR(70,126,60,24,12,'#ffd86a',SV);
+      D('M72 140 L128 140 L128 162 Q128 174 116 174 L84 174 Q72 174 72 162 Z','#5b8fd6',SV);
+      L(80,128,82,142,4); L(120,128,118,142,4); RR(90,148,20,12,3,'#7aa8e6',3.5);
+    }
+    if (eq.shield) eqShield(eq.shield, 58 + sw*4, 154);
     // 머리
     body('M100 52 C128 52 146 72 146 96 C146 120 128 134 100 134 C72 134 54 120 54 96 C54 72 72 52 100 52 Z','#ffd9b8','#e89a6a','#ffffff',SV);
     D('M58 82 Q70 92 80 80 Q90 92 100 80 Q110 92 120 80 Q130 92 142 82 L140 70 L60 70 Z','#9a6030',SV);
     sface(104,104,{open:k>0.2});
-    // 밀짚모자
-    E(100,66,62,13,'#f3c862',SV);
-    alpha(0.35,()=>{ for (let x=52;x<=148;x+=12) L(x,62,x+4,72,3,'#b08a2a'); });
-    D('M70 64 Q72 30 100 30 Q128 30 130 64 Z','#f8d472',SV);
-    RR(70,52,60,10,3,'#e45a46',4);
-    // 쇠스랑 (손으로 쥠, 찌르기)
+    if (eq.helm) eqHelm(eq.helm);
+    else {
+      // 밀짚모자
+      E(100,66,62,13,'#f3c862',SV);
+      alpha(0.35,()=>{ for (let x=52;x<=148;x+=12) L(x,62,x+4,72,3,'#b08a2a'); });
+      D('M70 64 Q72 30 100 30 Q128 30 130 64 Z','#f8d472',SV);
+      RR(70,52,60,10,3,'#e45a46',4);
+    }
+    // 무기 (손으로 쥠, 찌르기)
     const hx = 158 + k*14, hy = 150 - k*4;
     rot(hx,hy,0.12 + k*1.25,()=>{
-      pole(0,30,0,-78);
-      L(-14,-80,14,-80,5); for (const x of [-14,0,14]) L(x,-80,x,-102,5); for (const x of [-14,0,14]) L(x,-80,x,-100,2,'#d8dee6');
+      if (eq.weapon) eqWeapon(eq.weapon);
+      else { pole(0,30,0,-78); L(-14,-80,14,-80,5); for (const x of [-14,0,14]) L(x,-80,x,-102,5); for (const x of [-14,0,14]) L(x,-80,x,-100,2,'#d8dee6'); }
     });
     stick(126,140,144,146,hx-4,hy);
     hand(hx,hy,'#ffd9b8');
   });
+}
+// 장비 아이콘 (원점 중앙, 대략 ±60 크기)
+function equipIcon(s, slot){
+  c.save();
+  if (slot === 'helm'){ c.translate(-100,-60); eqHelm(s); }
+  else if (slot === 'armor'){ c.translate(-100,-150); eqArmor(s); }
+  else if (slot === 'weapon'){ c.rotate(0.7); c.translate(0,44); eqWeapon(s); }
+  else if (slot === 'shield'){ c.scale(1.5,1.5); eqShield(s, 0, 4); }
+  else { c.scale(2.2,2.2); c.translate(-97,-182); eqBoot(s, 92); }
+  c.restore();
 }
 
 function granny(p){
@@ -1020,9 +1103,10 @@ function dish(name){
 }
 const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, beetle, mole, crow, weedking };
 function draw(ctx, name, p){ c = ctx; BLINK = !!p.blink; c.save(); c.lineJoin='round'; c.lineCap='round'; CH[name](p); c.restore(); }
+function drawEquip(ctx, s, slot){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; equipIcon(s, slot); c.restore(); }
 function drawDish(ctx, name){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; dish(name); c.restore(); }
 function drawBuilding(ctx, name, o){ c = ctx; c.save(); (name==='barn'?barn:nest)(o); c.restore(); }
-return { draw, drawBuilding, drawDish, CH, OL };
+return { draw, drawBuilding, drawDish, drawEquip, CH, OL };
 })();
 </script>
 <script>// ================= 배경: 시간대별 다중 패럴랙스 =================
@@ -1544,6 +1628,44 @@ const ENEMIES = {
 };
 const SC = 1.32;
 const HERO_BASE = { hp:340, atk:16, range:48, rate:0.6, speed:150, aura:170, respawn:6, ad:0.3, scale:0.95 };
+// ---------- 보리 장비 (10·20스테이지 보스 드롭, 칸마다 1개 착용, 외형 변경) ----------
+const EQ_SLOTS = [
+  { k:'helm',   name:'투구' }, { k:'armor', name:'갑옷' }, { k:'weapon', name:'무기' },
+  { k:'shield', name:'방패' }, { k:'boots', name:'신발' },
+];
+const EQ_SETS = {
+  pk: { name:'호박', si:9,  col:'#f0902e', items:{ helm:'호박 투구', armor:'호박 갑옷', weapon:'호박 넝쿨 철퇴', shield:'호박 방패', boots:'호박 장화' },
+        val:{ helm:0.15, armor:0.10, weapon:0.20, shield:0.15, boots:0.15 } },
+  on: { name:'양파', si:19, col:'#b47ad8', items:{ helm:'양파 투구', armor:'양파 갑옷', weapon:'양파 대검', shield:'양파 방패', boots:'양파 장화' },
+        val:{ helm:0.30, armor:0.20, weapon:0.40, shield:0.25, boots:0.30 } },
+};
+const EQ_DESC = {
+  helm:   v => `보리 체력 +${Math.round(v*100)}%`,
+  armor:  v => `보리가 받는 피해 -${Math.round(v*100)}%`,
+  weapon: v => `보리 공격력 +${Math.round(v*100)}%`,
+  shield: v => `${Math.round(v*100)}% 확률로 공격을 완전히 막음`,
+  boots:  v => `이동 속도 +${Math.round(v*100)}% · 부활 ${v>0.2?2:1}초 빨라짐`,
+};
+const eqVal = slot => { const s = SAVE.equip[slot]; return s ? EQ_SETS[s].val[slot] : 0; };
+const eqSig = () => EQ_SLOTS.map(s => SAVE.equip[s.k] || '-').join('');
+const heroSpeed = () => HERO_BASE.speed * (1 + eqVal('boots'));
+const heroRespawn = () => HERO_BASE.respawn - (SAVE.equip.boots === 'on' ? 2 : SAVE.equip.boots === 'pk' ? 1 : 0);
+// 보스 드롭: 그 세트에서 아직 없는 칸 중 하나를 무작위로
+function rollEquip(setKey){
+  const missing = EQ_SLOTS.map(s => s.k).filter(k => !SAVE.items.includes(setKey + '_' + k));
+  if (!missing.length) return null;
+  const slot = missing[Math.floor(Math.random()*missing.length)];
+  SAVE.items.push(setKey + '_' + slot);
+  if (!SAVE.equip[slot]) SAVE.equip[slot] = setKey;   // 빈 칸이면 바로 착용
+  return { set:setKey, slot };
+}
+// ---------- 별 기준 (클리어 시간) ----------
+function starTimes(si){
+  const st = STAGES[si];
+  if (st.boss) return [360, 480];
+  return si < 10 ? [120, 180] : [150, 210];
+}
+const fmtT = s => `${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
 const SUN_UP_COST = [50,90,140,200,270];
 const KILL_REWARD_MUL = 0.5; // 처치 보상 배율
 const killReward = d => Math.max(1, Math.round(d.reward * KILL_REWARD_MUL));
@@ -1553,9 +1675,9 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
-SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0;
+SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
 const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
@@ -1711,16 +1833,18 @@ function renderShop(){
   $('shopSeeds').textContent = SAVE.seeds; $('shopGold').textContent = SAVE.gold;
   const tabs = $('treeTabs'); tabs.innerHTML = '';
   const avail = UNIT_ORDER.filter(k => UNLOCK_AT[k] <= SAVE.cleared);
-  if (!avail.includes(treeTab) && treeTab !== 'etc') treeTab = avail[0];
-  for (const k of [...avail, 'etc']){
+  if (!avail.includes(treeTab) && treeTab !== 'etc' && treeTab !== 'eq') treeTab = avail[0];
+  for (const k of [...avail, 'etc', 'eq']){
     const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
-    if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리 · 스킬'; }
+    if (k === 'eq'){ const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; cv.style.width = cv.style.height = '40px'; drawEqIcon(cv, SAVE.equip.helm || 'pk', 'helm', SAVE.items.length ? '#ffe6b8' : '#ddd'); b.appendChild(cv); b.title = '보리 장비'; }
+    else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리 · 스킬'; }
     else { b.appendChild(iconCanvas(UNITS[k].art, 40)); b.title = UNITS[k].name; }
     b.onclick = () => { treeTab = k; renderShop(); };
     tabs.appendChild(b);
   }
   const el = $('shopList'); el.innerHTML = '';
   if (treeTab === 'etc'){ el.className = 'etc'; renderEtc(el); return; }
+  if (treeTab === 'eq'){ el.className = 'eq'; renderEquip(el); return; }
   el.className = 'tree';
   const k = treeTab, d = UNITS[k], lv = SAVE.lv[k] || 1, tr = treeOf(k);
   const node = (cls, html) => { const n = document.createElement('div'); n.className = 'tnode ' + cls; n.innerHTML = html; return n; };
@@ -1766,6 +1890,68 @@ function renderEtc(el){
     b2.disabled = max || SAVE.seeds < cost;
     b2.onclick = () => { if (SAVE.seeds < cost || max) return; SAVE.seeds -= cost; SAVE.lv[u.key] = lv+1; persist(); renderShop(); };
     card.appendChild(b2); el.appendChild(card);
+  }
+}
+// ---------- 장비 ----------
+const EQSPR = {};
+function trimCanvas(src){   // 투명한 가장자리를 잘라 내용만 남김
+  const d = src.getContext('2d').getImageData(0,0,src.width,src.height).data;
+  let x0=src.width, y0=src.height, x1=-1, y1=-1;
+  for (let y=0;y<src.height;y++) for (let x=0;x<src.width;x++) if (d[(y*src.width+x)*4+3] > 20){ if (x<x0)x0=x; if (x>x1)x1=x; if (y<y0)y0=y; if (y>y1)y1=y; }
+  if (x1 < 0) return src;
+  const c = document.createElement('canvas'); c.width = x1-x0+1; c.height = y1-y0+1;
+  c.getContext('2d').drawImage(src, -x0, -y0); return c;
+}
+function eqSprite(s, slot){
+  const key = s + slot;
+  return EQSPR[key] || (EQSPR[key] = trimCanvas(pixelize(x => { x.scale(0.24,0.24); ART.drawEquip(x, s, slot); }, [-30,-30,30,30], 1)));
+}
+function fitDraw(x, spr, w, h, fill=0.8){
+  const z = Math.max(1, Math.floor(Math.min(w*fill/spr.width, h*fill/spr.height)));
+  x.imageSmoothingEnabled = false;
+  x.drawImage(spr, Math.round((w - spr.width*z)/2), Math.round((h - spr.height*z)/2), spr.width*z, spr.height*z);
+}
+function drawEqIcon(cv, s, slot, bg='#ffe6b8'){
+  const x = cv.getContext('2d'), w = cv.width, h = cv.height;
+  x.clearRect(0,0,w,h); x.fillStyle = bg; x.fillRect(0,0,w,h);
+  x.fillStyle = 'rgba(255,255,255,.45)'; x.fillRect(0,0,w,Math.round(h*0.35));
+  fitDraw(x, eqSprite(s, slot), w, h);
+}
+function heroPreview(size){
+  const cv = document.createElement('canvas'); cv.width = cv.height = size*2; cv.style.width = cv.style.height = size+'px';
+  const x = cv.getContext('2d'); x.fillStyle = '#ffe6b8'; x.fillRect(0,0,size*2,size*2);
+  x.fillStyle = '#9ad06a'; x.fillRect(0,size*1.7,size*2,size*0.3);
+  fitDraw(x, trimCanvas(sprite('hero','i',0)), size*2, size*1.9, 0.86);
+  return cv;
+}
+function renderEquip(el){
+  const top = document.createElement('div'); top.className = 'eqtop';
+  top.appendChild(heroPreview(120));
+  const tip = document.createElement('div'); tip.className = 'eqnote';
+  tip.innerHTML = `<b>보리 장비</b><span>10스테이지(호박 세트)·20스테이지(양파 세트) 보스를 이길 때마다 아직 없는 장비 1개가 무작위로 나와요. 칸마다 1개씩 낄 수 있고, 끼면 보리 모습이 바뀌어요.</span>`;
+  top.appendChild(tip); el.appendChild(top);
+  for (const sl of EQ_SLOTS){
+    const row = document.createElement('div'); row.className = 'eqrow';
+    const cur = SAVE.equip[sl.k];
+    const head = document.createElement('div'); head.className = 'eqh';
+    head.innerHTML = `<b>${sl.name}</b><span>${cur ? EQ_SETS[cur].items[sl.k] + ' · ' + EQ_DESC[sl.k](EQ_SETS[cur].val[sl.k]) : '착용 안 함'}</span>`;
+    row.appendChild(head);
+    const opts = document.createElement('div'); opts.className = 'eqopts';
+    for (const s of Object.keys(EQ_SETS)){
+      const own = SAVE.items.includes(s + '_' + sl.k), on = cur === s;
+      const b = document.createElement('button'); b.className = 'eqbtn' + (on ? ' on' : '') + (own ? '' : ' lock');
+      const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; cv.style.width = cv.style.height = '48px';
+      if (own) drawEqIcon(cv, s, sl.k, on ? '#ffe680' : '#fff4dc');
+      else { const x = cv.getContext('2d'); x.fillStyle = '#d8ccb4'; x.fillRect(0,0,96,96); x.fillStyle = '#8a7a60'; x.font = '44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 48, 52); }
+      b.appendChild(cv);
+      const lb = document.createElement('span'); lb.textContent = own ? EQ_SETS[s].name : `${EQ_SETS[s].si+1}스테이지`;
+      b.appendChild(lb);
+      b.disabled = !own;
+      if (own) attachTip(b, () => `<b>${EQ_SETS[s].items[sl.k]}</b><br>${EQ_DESC[sl.k](EQ_SETS[s].val[sl.k])}`);
+      b.onclick = () => { if (!own) return; SAVE.equip[sl.k] = on ? undefined : s; if (!SAVE.equip[sl.k]) delete SAVE.equip[sl.k]; persist(); renderShop(); };
+      opts.appendChild(b);
+    }
+    row.appendChild(opts); el.appendChild(row);
   }
 }
 $('shopBack').onclick = toMap;
@@ -1836,7 +2022,7 @@ function unitStats(k){
   const d = UNITS[k], m = lvMul(k) * (SAVE.tree[k] && SAVE.tree[k].awake ? 1.25 : 1);
   return { hp: d.hp*m, atk: d.atk*m };
 }
-function heroStats(){ const m = lvMul('hero'); return { hp: HERO_BASE.hp*m, atk: HERO_BASE.atk*m }; }
+function heroStats(){ const m = lvMul('hero'); return { hp: HERO_BASE.hp*m*(1+eqVal('helm')), atk: HERO_BASE.atk*m*(1+eqVal('weapon')) }; }
 
 function startBattle(si){
   hideAll(); mode = 'battle'; SFX.music('battle'); document.documentElement.classList.add('inbattle');
@@ -1961,6 +2147,10 @@ function damage(t, d, src){
   if (t === G.nest){
     if (nestShielded()){ if (Math.random() < 0.15) fx({ type:'spark', x:t.x - 60, y:GROUND - 60 - rand(0,60), dur:0.25, col:'#c8a0ff' }); return; }
     if (G.st.boss && !G.bossDead){ t.hp = Math.max(1, t.hp - d); if (!G.bossSpawned && t.hp <= t.maxHp*G.st.bossAt) summonBoss(); t.flash = 0.1; return; }
+  }
+  if (t.isHero){
+    if (Math.random() < eqVal('shield')){ fx({ type:'num', x:t.x, y:t.y - 70, s:'막기!', dur:0.6, col:'#bfe8ff' }); return; }
+    d *= 1 - eqVal('armor');
   }
   t.hp -= d; t.flash = 0.1;
   if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
@@ -2149,7 +2339,7 @@ function update(dt){
   } else {
     const mv = (keys.right?1:0) - (keys.left?1:0);
     h.moving = !!mv && h.a === 0;
-    if (mv){ h.x += mv*HERO_BASE.speed*dt*(h.a>0?0.4:1); h.face = mv; h.walk += dt*12; }
+    if (mv){ h.x += mv*heroSpeed()*dt*(h.a>0?0.4:1); h.face = mv; h.walk += dt*12; }
     h.x = clamp(h.x, 130, G.nest.x - 110);
     if (h.a > 0){ h.a += dt/HERO_BASE.ad; if (!h.hitDone && h.a >= 0.5){ h.hitDone = true; const t = heroTarget(); if (t){ if (!mv) h.face = Math.sign(t.x - h.x) || 1; hit(t, h.atk, 0, 1); } } if (h.a >= 1) h.a = 0; }
     else { h.timer -= dt; const t = heroTarget(); if (t && h.timer <= 0){ h.timer = HERO_BASE.rate; if (!mv) h.face = Math.sign(t.x - h.x) || 1; startAttack(h); } }
@@ -2190,7 +2380,7 @@ function update(dt){
   }
   G.warns = G.warns.filter(w => !w.done);
 
-  if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = HERO_BASE.respawn; fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20); }
+  if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = heroRespawn(); fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20); }
 
   const dead = G.allies.filter(a => a.hp <= 0 && a.kind === 'pumpkin' && a.tr === 'B');
   for (const a of dead){
@@ -2240,14 +2430,20 @@ function update(dt){
 function endBattle(win){
   G.state = 'end'; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
   const si = G.si, r = G.barn.hp / G.barn.maxHp;
-  const par = 150 + 15*si;
-  const stars = win ? Math.max(1, 3 - (r < 0.7 ? 1 : 0) - (G.time > par ? 1 : 0) - (r < 0.35 ? 1 : 0)) : 0;
+  const [t3, t2] = starTimes(si);
+  const stars = win ? (G.time <= t3 ? 3 : G.time <= t2 ? 2 : 1) : 0;
   const first = win && si >= SAVE.cleared;
   let seeds = win ? Math.round((40 + 20*si + stars*15) * (first ? 1 : 0.5)) : 10 + G.kills;
-  SAVE.seeds += seeds;
-  const goldGain = win && first && G.st.boss ? 2 : 0;
+  // 별 보상 = 스킬트리용 황금 씨앗: ★★ 처음 +1, ★★★ 처음 +1
+  const prevStars = SAVE.stars[si] || 0;
+  const goldGain = win ? Math.max(0, (stars - 1) - Math.max(0, prevStars - 1)) : 0;
   SAVE.gold += goldGain;
-  if (win){ SAVE.stars[si] = Math.max(SAVE.stars[si]||0, stars); if (first) SAVE.cleared = si + 1; }
+  // 10·20스테이지 보스: 장비 1개 무작위
+  let drop = null;
+  const eqSet = win ? Object.keys(EQ_SETS).find(k => EQ_SETS[k].si === si) : null;
+  if (eqSet){ drop = rollEquip(eqSet); if (!drop) seeds += 100; }
+  SAVE.seeds += seeds;
+  if (win){ SAVE.stars[si] = Math.max(prevStars, stars); if (first) SAVE.cleared = si + 1; }
   persist();
   setTimeout(() => {
     show('hud', false);
@@ -2255,7 +2451,10 @@ function endBattle(win){
     $('resStars').innerHTML = [0,1,2].map(i => `<i class="${i<stars?'on':''}" style="animation-delay:${0.2+i*0.25}s">★</i>`).join('');
     const t = Math.floor(G.time);
     const rr = G.rare.shiny + G.rare.legend ? ` · ★레어 ${G.rare.shiny} ◆유니크 ${G.rare.legend}` : '';
-    $('resInfo').innerHTML = `걸린 시간 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} (★ 목표 ${Math.floor(par/60)}:${String(par%60).padStart(2,'0')}) · 물리친 해충 ${G.kills}마리${rr}<br><span class="seedico"></span> 씨앗 +${seeds}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}`;
+    const dropHtml = drop ? `<div class="drop"><canvas id="dropIco" width="72" height="72"></canvas><div><b>장비 획득!</b><br>${EQ_SETS[drop.set].items[drop.slot]}<br><small>${EQ_DESC[drop.slot](EQ_SETS[drop.set].val[drop.slot])}</small></div></div>`
+      : eqSet ? `<div class="drop"><div><b>${EQ_SETS[eqSet].name} 세트를 모두 모았어요!</b><br><small>대신 씨앗 +100</small></div></div>` : '';
+    $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small><br><span class="seedico"></span> 씨앗 +${seeds}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}${dropHtml}`;
+    if (drop) drawEqIcon($('dropIco'), drop.set, drop.slot);
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
     const last = si === STAGES.length-1, st2 = STAGES[si];
@@ -2343,15 +2542,15 @@ function recolor(src, vk){
 function sprite(art, mode, f, happy, vk, K){
   K = K || PIXK[art];
   if (vk){
-    const key = art+'|'+mode+f+'|'+vk+'|'+K;
+    const key = art+'|'+mode+f+'|'+vk+'|'+K+(art==='hero'?'|'+eqSig():'');
     let c = SPRC.get(key);
     if (!c){ c = recolor(sprite(art, mode, f, happy, null, K), vk); SPRC.set(key, c); }
     return c;
   }
-  const key = art+'|'+mode+f+(happy?'h':'')+'|'+K;
+  const key = art+'|'+mode+f+(happy?'h':'')+'|'+K+(art==='hero'?'|'+eqSig():'');
   let c = SPRC.get(key);
   if (!c){
-    const pose = poseOf(mode, f); pose.happy = !!happy;
+    const pose = poseOf(mode, f); pose.happy = !!happy; if (art === 'hero') pose.eq = SAVE.equip;
     c = pixelize(x => ART.draw(x, art, pose), BOUNDS[art], K);
     SPRC.set(key, c);
   }

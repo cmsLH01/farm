@@ -91,34 +91,101 @@ function squash(p, fn, amt=0.04){
 function lean(k, fn){ c.save(); c.translate(k*4,0); c.rotate(k*0.08); fn(); c.restore(); }
 
 // ================== 주인공 보리 / 할머니 (시안 스타일) ==================
+// ---- 보리 장비 (pk = 호박 세트, on = 양파 세트) ----
+const EQC = {
+  pk: { main:'#f0902e', dark:'#c0601a', light:'#ffc070', trim:'#6a9a3a', trimD:'#4a7a2a' },
+  on: { main:'#b47ad8', dark:'#8a52b0', light:'#f0e2fa', trim:'#f6eefc', trimD:'#5aa040' },
+};
+function eqHelm(s){
+  const q = EQC[s];
+  if (s === 'pk'){
+    D('M50 86 Q46 40 100 34 Q154 40 150 86 Q126 74 100 74 Q74 74 50 86 Z', q.main, SV);
+    Q(100,36,94,56,100,74,3.5,q.dark); Q(74,44,64,62,70,78,3.5,q.dark); Q(126,44,136,62,130,78,3.5,q.dark);
+    alpha(0.5,()=>E(80,50,10,6,q.light,0,-0.4));
+    RR(93,18,14,20,4,q.trim,4); D('M106 26 Q124 14 128 28 Q116 34 106 30 Z',q.trim,3.5);
+  } else {
+    D('M50 86 Q46 50 100 22 Q154 50 150 86 Q126 74 100 74 Q74 74 50 86 Z', q.main, SV);
+    Q(100,24,88,52,92,74,3,q.light); Q(100,24,112,52,108,74,3,q.light); Q(100,24,70,50,66,80,3,q.light); Q(100,24,130,50,134,80,3,q.light);
+    L(100,24,100,8,5,q.trimD); L(100,14,112,4,4.5,q.trimD); L(100,16,90,6,4.5,q.trimD);
+  }
+  RR(56,74,88,10,4,q.dark,4);
+}
+function eqArmor(s){
+  const q = EQC[s];
+  D('M68 132 Q100 120 132 132 L132 162 Q132 176 118 176 L82 176 Q68 176 68 162 Z', q.main, SV);
+  if (s === 'pk'){ Q(90,126,84,150,88,174,3.5,q.dark); Q(110,126,116,150,112,174,3.5,q.dark); alpha(0.45,()=>E(80,140,6,9,q.light,0)); RR(68,152,64,9,3,q.trim,3.5); C(100,156,5,'#ffd24a',3); }
+  else { Q(72,140,100,150,128,140,3.5,q.light); Q(72,154,100,164,128,154,3.5,q.light); RR(88,124,24,8,3,q.trim,3.5); }
+}
+function eqWeapon(s){   // 회전 좌표계: 손잡이 (0,0) 근처, 위쪽이 -y
+  const q = EQC[s];
+  if (s === 'pk'){
+    L(0,28,0,-70,11); L(0,28,0,-70,5,'#6a8a3a');
+    Q(-6,-10,8,-30,-6,-50,3,q.trimD);
+    C(0,-88,20,q.main,SV); Q(0,-108,-8,-88,0,-68,3.5,q.dark); Q(-12,-104,-22,-88,-12,-72,3,q.dark); Q(12,-104,22,-88,12,-72,3,q.dark);
+    alpha(0.5,()=>E(-8,-96,5,4,q.light,0)); RR(-4,-116,8,10,3,q.trim,3.5);
+  } else {
+    L(0,24,0,-14,10); L(0,24,0,-14,4,'#6a4a2a'); C(0,26,5,q.main,3);
+    RR(-18,-20,36,9,4,q.main,4);
+    D('M-8 -20 L-8 -96 L0 -114 L8 -96 L8 -20 Z', q.light, SV);
+    L(0,-24,0,-100,2.5,q.main);
+  }
+}
+function eqShield(s, x, y){
+  const q = EQC[s];
+  if (s === 'pk'){ E(x,y,19,23,q.main,SV); Q(x,y-22,x-6,y,x,y+22,3.5,q.dark); Q(x-10,y-20,x-18,y,x-10,y+20,3,q.dark); Q(x+10,y-20,x+18,y,x+10,y+20,3,q.dark); RR(x-4,y-32,8,10,3,q.trim,3.5); }
+  else { C(x,y,22,q.main,SV); C(x,y,15,q.light,3.5); C(x,y,8,q.main,3); C(x,y,2.5,q.light,0); }
+}
+function eqBoot(s, x){
+  const q = EQC[s];
+  D(`M${x-8} 174 L${x+6} 174 L${x+6} 182 Q${x+18} 182 ${x+18} 190 L${x-8} 190 Z`, q.main, 4);
+  RR(x-10,170,18,7,3,s==='pk'?q.trim:q.trim,3.5);
+}
 function hero(p){
-  const sw = swingOf(p), b = bobOf(p)*2.2, k = atkK(p);
+  const sw = swingOf(p), b = bobOf(p)*2.2, k = atkK(p), eq = p.eq || {};
   V(0.46,()=>{
     sleg(88,170,sw); sleg(112,170,-sw);
+    if (eq.boots){ eqBoot(eq.boots, 88 + Math.sin(sw)*12); eqBoot(eq.boots, 112 + Math.sin(-sw)*12); }
     c.translate(0,-b);
     stick(74,140,60,150,54+sw*8,164);
-    // 몸: 셔츠 + 멜빵바지
-    RR(70,126,60,24,12,'#ffd86a',SV);
-    D('M72 140 L128 140 L128 162 Q128 174 116 174 L84 174 Q72 174 72 162 Z','#5b8fd6',SV);
-    L(80,128,82,142,4); L(120,128,118,142,4); RR(90,148,20,12,3,'#7aa8e6',3.5);
+    // 몸: 셔츠 + 멜빵바지 (또는 갑옷)
+    if (eq.armor) eqArmor(eq.armor);
+    else {
+      RR(70,126,60,24,12,'#ffd86a',SV);
+      D('M72 140 L128 140 L128 162 Q128 174 116 174 L84 174 Q72 174 72 162 Z','#5b8fd6',SV);
+      L(80,128,82,142,4); L(120,128,118,142,4); RR(90,148,20,12,3,'#7aa8e6',3.5);
+    }
+    if (eq.shield) eqShield(eq.shield, 58 + sw*4, 154);
     // 머리
     body('M100 52 C128 52 146 72 146 96 C146 120 128 134 100 134 C72 134 54 120 54 96 C54 72 72 52 100 52 Z','#ffd9b8','#e89a6a','#ffffff',SV);
     D('M58 82 Q70 92 80 80 Q90 92 100 80 Q110 92 120 80 Q130 92 142 82 L140 70 L60 70 Z','#9a6030',SV);
     sface(104,104,{open:k>0.2});
-    // 밀짚모자
-    E(100,66,62,13,'#f3c862',SV);
-    alpha(0.35,()=>{ for (let x=52;x<=148;x+=12) L(x,62,x+4,72,3,'#b08a2a'); });
-    D('M70 64 Q72 30 100 30 Q128 30 130 64 Z','#f8d472',SV);
-    RR(70,52,60,10,3,'#e45a46',4);
-    // 쇠스랑 (손으로 쥠, 찌르기)
+    if (eq.helm) eqHelm(eq.helm);
+    else {
+      // 밀짚모자
+      E(100,66,62,13,'#f3c862',SV);
+      alpha(0.35,()=>{ for (let x=52;x<=148;x+=12) L(x,62,x+4,72,3,'#b08a2a'); });
+      D('M70 64 Q72 30 100 30 Q128 30 130 64 Z','#f8d472',SV);
+      RR(70,52,60,10,3,'#e45a46',4);
+    }
+    // 무기 (손으로 쥠, 찌르기)
     const hx = 158 + k*14, hy = 150 - k*4;
     rot(hx,hy,0.12 + k*1.25,()=>{
-      pole(0,30,0,-78);
-      L(-14,-80,14,-80,5); for (const x of [-14,0,14]) L(x,-80,x,-102,5); for (const x of [-14,0,14]) L(x,-80,x,-100,2,'#d8dee6');
+      if (eq.weapon) eqWeapon(eq.weapon);
+      else { pole(0,30,0,-78); L(-14,-80,14,-80,5); for (const x of [-14,0,14]) L(x,-80,x,-102,5); for (const x of [-14,0,14]) L(x,-80,x,-100,2,'#d8dee6'); }
     });
     stick(126,140,144,146,hx-4,hy);
     hand(hx,hy,'#ffd9b8');
   });
+}
+// 장비 아이콘 (원점 중앙, 대략 ±60 크기)
+function equipIcon(s, slot){
+  c.save();
+  if (slot === 'helm'){ c.translate(-100,-60); eqHelm(s); }
+  else if (slot === 'armor'){ c.translate(-100,-150); eqArmor(s); }
+  else if (slot === 'weapon'){ c.rotate(0.7); c.translate(0,44); eqWeapon(s); }
+  else if (slot === 'shield'){ c.scale(1.5,1.5); eqShield(s, 0, 4); }
+  else { c.scale(2.2,2.2); c.translate(-97,-182); eqBoot(s, 92); }
+  c.restore();
 }
 
 function granny(p){
@@ -619,7 +686,8 @@ function dish(name){
 }
 const CH = { judgeRice, judgeTomato, judgeEggplant, hero, granny, sprout, carrot, potato, corn, onion, pumpkin, aphid, hopper, snail, rat, magpie, beetle, mole, crow, weedking };
 function draw(ctx, name, p){ c = ctx; BLINK = !!p.blink; c.save(); c.lineJoin='round'; c.lineCap='round'; CH[name](p); c.restore(); }
+function drawEquip(ctx, s, slot){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; equipIcon(s, slot); c.restore(); }
 function drawDish(ctx, name){ c = ctx; c.save(); c.lineJoin='round'; c.lineCap='round'; dish(name); c.restore(); }
 function drawBuilding(ctx, name, o){ c = ctx; c.save(); (name==='barn'?barn:nest)(o); c.restore(); }
-return { draw, drawBuilding, drawDish, CH, OL };
+return { draw, drawBuilding, drawDish, drawEquip, CH, OL };
 })();

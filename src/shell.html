@@ -137,6 +137,22 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tnode.awake.picked{background:#ffe680}
 .tnode.locked{opacity:.6}
 #shopList.etc{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#shopList.eq{display:flex;flex-direction:column;gap:8px}
+.eqtop{display:flex;gap:10px;align-items:center;background:#fff;border:4px solid var(--ol);padding:8px;box-shadow:0 4px 0 var(--ol)}
+.eqtop canvas{border:3px solid var(--ol);flex:none}
+.eqnote{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.35}
+.eqnote b{font-size:18px;font-weight:400}
+.eqrow{display:flex;align-items:center;gap:8px;background:#fff;border:4px solid var(--ol);padding:6px 8px;box-shadow:0 4px 0 var(--ol)}
+.eqh{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.3}
+.eqh b{font-size:18px;font-weight:400}
+.eqopts{display:flex;gap:6px}
+.eqbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:#fff8ea;font-size:13px;min-width:64px}
+.eqbtn canvas{border:3px solid var(--ol)}
+.eqbtn.on{background:#ffd24a;transform:translateY(-3px)}
+.eqbtn.lock{opacity:.6}
+.drop{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px;padding:6px 10px;background:#fff6d0;border:3px solid var(--ol);text-align:left}
+.drop canvas{width:56px;height:56px;border:3px solid var(--ol);image-rendering:pixelated}
+.drop b{color:#c0501a}
 html.portrait .trow{grid-template-columns:1fr}
 html.portrait #shopList.etc{grid-template-columns:1fr}
 /* 일시정지 */

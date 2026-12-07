@@ -53,6 +53,44 @@ const ENEMIES = {
 };
 const SC = 1.32;
 const HERO_BASE = { hp:340, atk:16, range:48, rate:0.6, speed:150, aura:170, respawn:6, ad:0.3, scale:0.95 };
+// ---------- 보리 장비 (10·20스테이지 보스 드롭, 칸마다 1개 착용, 외형 변경) ----------
+const EQ_SLOTS = [
+  { k:'helm',   name:'투구' }, { k:'armor', name:'갑옷' }, { k:'weapon', name:'무기' },
+  { k:'shield', name:'방패' }, { k:'boots', name:'신발' },
+];
+const EQ_SETS = {
+  pk: { name:'호박', si:9,  col:'#f0902e', items:{ helm:'호박 투구', armor:'호박 갑옷', weapon:'호박 넝쿨 철퇴', shield:'호박 방패', boots:'호박 장화' },
+        val:{ helm:0.15, armor:0.10, weapon:0.20, shield:0.15, boots:0.15 } },
+  on: { name:'양파', si:19, col:'#b47ad8', items:{ helm:'양파 투구', armor:'양파 갑옷', weapon:'양파 대검', shield:'양파 방패', boots:'양파 장화' },
+        val:{ helm:0.30, armor:0.20, weapon:0.40, shield:0.25, boots:0.30 } },
+};
+const EQ_DESC = {
+  helm:   v => `보리 체력 +${Math.round(v*100)}%`,
+  armor:  v => `보리가 받는 피해 -${Math.round(v*100)}%`,
+  weapon: v => `보리 공격력 +${Math.round(v*100)}%`,
+  shield: v => `${Math.round(v*100)}% 확률로 공격을 완전히 막음`,
+  boots:  v => `이동 속도 +${Math.round(v*100)}% · 부활 ${v>0.2?2:1}초 빨라짐`,
+};
+const eqVal = slot => { const s = SAVE.equip[slot]; return s ? EQ_SETS[s].val[slot] : 0; };
+const eqSig = () => EQ_SLOTS.map(s => SAVE.equip[s.k] || '-').join('');
+const heroSpeed = () => HERO_BASE.speed * (1 + eqVal('boots'));
+const heroRespawn = () => HERO_BASE.respawn - (SAVE.equip.boots === 'on' ? 2 : SAVE.equip.boots === 'pk' ? 1 : 0);
+// 보스 드롭: 그 세트에서 아직 없는 칸 중 하나를 무작위로
+function rollEquip(setKey){
+  const missing = EQ_SLOTS.map(s => s.k).filter(k => !SAVE.items.includes(setKey + '_' + k));
+  if (!missing.length) return null;
+  const slot = missing[Math.floor(Math.random()*missing.length)];
+  SAVE.items.push(setKey + '_' + slot);
+  if (!SAVE.equip[slot]) SAVE.equip[slot] = setKey;   // 빈 칸이면 바로 착용
+  return { set:setKey, slot };
+}
+// ---------- 별 기준 (클리어 시간) ----------
+function starTimes(si){
+  const st = STAGES[si];
+  if (st.boss) return [360, 480];
+  return si < 10 ? [120, 180] : [150, 210];
+}
+const fmtT = s => `${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
 const SUN_UP_COST = [50,90,140,200,270];
 const KILL_REWARD_MUL = 0.5; // 처치 보상 배율
 const killReward = d => Math.max(1, Math.round(d.reward * KILL_REWARD_MUL));
@@ -62,9 +100,9 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
-SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0;
+SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
 const persist = () => store.set('bori3_save', SAVE);
 const lvMul = k => 1 + 0.15*((SAVE.lv[k]||1)-1);
 
@@ -220,16 +258,18 @@ function renderShop(){
   $('shopSeeds').textContent = SAVE.seeds; $('shopGold').textContent = SAVE.gold;
   const tabs = $('treeTabs'); tabs.innerHTML = '';
   const avail = UNIT_ORDER.filter(k => UNLOCK_AT[k] <= SAVE.cleared);
-  if (!avail.includes(treeTab) && treeTab !== 'etc') treeTab = avail[0];
-  for (const k of [...avail, 'etc']){
+  if (!avail.includes(treeTab) && treeTab !== 'etc' && treeTab !== 'eq') treeTab = avail[0];
+  for (const k of [...avail, 'etc', 'eq']){
     const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
-    if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리 · 스킬'; }
+    if (k === 'eq'){ const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; cv.style.width = cv.style.height = '40px'; drawEqIcon(cv, SAVE.equip.helm || 'pk', 'helm', SAVE.items.length ? '#ffe6b8' : '#ddd'); b.appendChild(cv); b.title = '보리 장비'; }
+    else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리 · 스킬'; }
     else { b.appendChild(iconCanvas(UNITS[k].art, 40)); b.title = UNITS[k].name; }
     b.onclick = () => { treeTab = k; renderShop(); };
     tabs.appendChild(b);
   }
   const el = $('shopList'); el.innerHTML = '';
   if (treeTab === 'etc'){ el.className = 'etc'; renderEtc(el); return; }
+  if (treeTab === 'eq'){ el.className = 'eq'; renderEquip(el); return; }
   el.className = 'tree';
   const k = treeTab, d = UNITS[k], lv = SAVE.lv[k] || 1, tr = treeOf(k);
   const node = (cls, html) => { const n = document.createElement('div'); n.className = 'tnode ' + cls; n.innerHTML = html; return n; };
@@ -275,6 +315,68 @@ function renderEtc(el){
     b2.disabled = max || SAVE.seeds < cost;
     b2.onclick = () => { if (SAVE.seeds < cost || max) return; SAVE.seeds -= cost; SAVE.lv[u.key] = lv+1; persist(); renderShop(); };
     card.appendChild(b2); el.appendChild(card);
+  }
+}
+// ---------- 장비 ----------
+const EQSPR = {};
+function trimCanvas(src){   // 투명한 가장자리를 잘라 내용만 남김
+  const d = src.getContext('2d').getImageData(0,0,src.width,src.height).data;
+  let x0=src.width, y0=src.height, x1=-1, y1=-1;
+  for (let y=0;y<src.height;y++) for (let x=0;x<src.width;x++) if (d[(y*src.width+x)*4+3] > 20){ if (x<x0)x0=x; if (x>x1)x1=x; if (y<y0)y0=y; if (y>y1)y1=y; }
+  if (x1 < 0) return src;
+  const c = document.createElement('canvas'); c.width = x1-x0+1; c.height = y1-y0+1;
+  c.getContext('2d').drawImage(src, -x0, -y0); return c;
+}
+function eqSprite(s, slot){
+  const key = s + slot;
+  return EQSPR[key] || (EQSPR[key] = trimCanvas(pixelize(x => { x.scale(0.24,0.24); ART.drawEquip(x, s, slot); }, [-30,-30,30,30], 1)));
+}
+function fitDraw(x, spr, w, h, fill=0.8){
+  const z = Math.max(1, Math.floor(Math.min(w*fill/spr.width, h*fill/spr.height)));
+  x.imageSmoothingEnabled = false;
+  x.drawImage(spr, Math.round((w - spr.width*z)/2), Math.round((h - spr.height*z)/2), spr.width*z, spr.height*z);
+}
+function drawEqIcon(cv, s, slot, bg='#ffe6b8'){
+  const x = cv.getContext('2d'), w = cv.width, h = cv.height;
+  x.clearRect(0,0,w,h); x.fillStyle = bg; x.fillRect(0,0,w,h);
+  x.fillStyle = 'rgba(255,255,255,.45)'; x.fillRect(0,0,w,Math.round(h*0.35));
+  fitDraw(x, eqSprite(s, slot), w, h);
+}
+function heroPreview(size){
+  const cv = document.createElement('canvas'); cv.width = cv.height = size*2; cv.style.width = cv.style.height = size+'px';
+  const x = cv.getContext('2d'); x.fillStyle = '#ffe6b8'; x.fillRect(0,0,size*2,size*2);
+  x.fillStyle = '#9ad06a'; x.fillRect(0,size*1.7,size*2,size*0.3);
+  fitDraw(x, trimCanvas(sprite('hero','i',0)), size*2, size*1.9, 0.86);
+  return cv;
+}
+function renderEquip(el){
+  const top = document.createElement('div'); top.className = 'eqtop';
+  top.appendChild(heroPreview(120));
+  const tip = document.createElement('div'); tip.className = 'eqnote';
+  tip.innerHTML = `<b>보리 장비</b><span>10스테이지(호박 세트)·20스테이지(양파 세트) 보스를 이길 때마다 아직 없는 장비 1개가 무작위로 나와요. 칸마다 1개씩 낄 수 있고, 끼면 보리 모습이 바뀌어요.</span>`;
+  top.appendChild(tip); el.appendChild(top);
+  for (const sl of EQ_SLOTS){
+    const row = document.createElement('div'); row.className = 'eqrow';
+    const cur = SAVE.equip[sl.k];
+    const head = document.createElement('div'); head.className = 'eqh';
+    head.innerHTML = `<b>${sl.name}</b><span>${cur ? EQ_SETS[cur].items[sl.k] + ' · ' + EQ_DESC[sl.k](EQ_SETS[cur].val[sl.k]) : '착용 안 함'}</span>`;
+    row.appendChild(head);
+    const opts = document.createElement('div'); opts.className = 'eqopts';
+    for (const s of Object.keys(EQ_SETS)){
+      const own = SAVE.items.includes(s + '_' + sl.k), on = cur === s;
+      const b = document.createElement('button'); b.className = 'eqbtn' + (on ? ' on' : '') + (own ? '' : ' lock');
+      const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; cv.style.width = cv.style.height = '48px';
+      if (own) drawEqIcon(cv, s, sl.k, on ? '#ffe680' : '#fff4dc');
+      else { const x = cv.getContext('2d'); x.fillStyle = '#d8ccb4'; x.fillRect(0,0,96,96); x.fillStyle = '#8a7a60'; x.font = '44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 48, 52); }
+      b.appendChild(cv);
+      const lb = document.createElement('span'); lb.textContent = own ? EQ_SETS[s].name : `${EQ_SETS[s].si+1}스테이지`;
+      b.appendChild(lb);
+      b.disabled = !own;
+      if (own) attachTip(b, () => `<b>${EQ_SETS[s].items[sl.k]}</b><br>${EQ_DESC[sl.k](EQ_SETS[s].val[sl.k])}`);
+      b.onclick = () => { if (!own) return; SAVE.equip[sl.k] = on ? undefined : s; if (!SAVE.equip[sl.k]) delete SAVE.equip[sl.k]; persist(); renderShop(); };
+      opts.appendChild(b);
+    }
+    row.appendChild(opts); el.appendChild(row);
   }
 }
 $('shopBack').onclick = toMap;
@@ -345,7 +447,7 @@ function unitStats(k){
   const d = UNITS[k], m = lvMul(k) * (SAVE.tree[k] && SAVE.tree[k].awake ? 1.25 : 1);
   return { hp: d.hp*m, atk: d.atk*m };
 }
-function heroStats(){ const m = lvMul('hero'); return { hp: HERO_BASE.hp*m, atk: HERO_BASE.atk*m }; }
+function heroStats(){ const m = lvMul('hero'); return { hp: HERO_BASE.hp*m*(1+eqVal('helm')), atk: HERO_BASE.atk*m*(1+eqVal('weapon')) }; }
 
 function startBattle(si){
   hideAll(); mode = 'battle'; SFX.music('battle'); document.documentElement.classList.add('inbattle');
@@ -470,6 +572,10 @@ function damage(t, d, src){
   if (t === G.nest){
     if (nestShielded()){ if (Math.random() < 0.15) fx({ type:'spark', x:t.x - 60, y:GROUND - 60 - rand(0,60), dur:0.25, col:'#c8a0ff' }); return; }
     if (G.st.boss && !G.bossDead){ t.hp = Math.max(1, t.hp - d); if (!G.bossSpawned && t.hp <= t.maxHp*G.st.bossAt) summonBoss(); t.flash = 0.1; return; }
+  }
+  if (t.isHero){
+    if (Math.random() < eqVal('shield')){ fx({ type:'num', x:t.x, y:t.y - 70, s:'막기!', dur:0.6, col:'#bfe8ff' }); return; }
+    d *= 1 - eqVal('armor');
   }
   t.hp -= d; t.flash = 0.1;
   if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
@@ -658,7 +764,7 @@ function update(dt){
   } else {
     const mv = (keys.right?1:0) - (keys.left?1:0);
     h.moving = !!mv && h.a === 0;
-    if (mv){ h.x += mv*HERO_BASE.speed*dt*(h.a>0?0.4:1); h.face = mv; h.walk += dt*12; }
+    if (mv){ h.x += mv*heroSpeed()*dt*(h.a>0?0.4:1); h.face = mv; h.walk += dt*12; }
     h.x = clamp(h.x, 130, G.nest.x - 110);
     if (h.a > 0){ h.a += dt/HERO_BASE.ad; if (!h.hitDone && h.a >= 0.5){ h.hitDone = true; const t = heroTarget(); if (t){ if (!mv) h.face = Math.sign(t.x - h.x) || 1; hit(t, h.atk, 0, 1); } } if (h.a >= 1) h.a = 0; }
     else { h.timer -= dt; const t = heroTarget(); if (t && h.timer <= 0){ h.timer = HERO_BASE.rate; if (!mv) h.face = Math.sign(t.x - h.x) || 1; startAttack(h); } }
@@ -699,7 +805,7 @@ function update(dt){
   }
   G.warns = G.warns.filter(w => !w.done);
 
-  if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = HERO_BASE.respawn; fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20); }
+  if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = heroRespawn(); fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20); }
 
   const dead = G.allies.filter(a => a.hp <= 0 && a.kind === 'pumpkin' && a.tr === 'B');
   for (const a of dead){
@@ -749,14 +855,20 @@ function update(dt){
 function endBattle(win){
   G.state = 'end'; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
   const si = G.si, r = G.barn.hp / G.barn.maxHp;
-  const par = 150 + 15*si;
-  const stars = win ? Math.max(1, 3 - (r < 0.7 ? 1 : 0) - (G.time > par ? 1 : 0) - (r < 0.35 ? 1 : 0)) : 0;
+  const [t3, t2] = starTimes(si);
+  const stars = win ? (G.time <= t3 ? 3 : G.time <= t2 ? 2 : 1) : 0;
   const first = win && si >= SAVE.cleared;
   let seeds = win ? Math.round((40 + 20*si + stars*15) * (first ? 1 : 0.5)) : 10 + G.kills;
-  SAVE.seeds += seeds;
-  const goldGain = win && first && G.st.boss ? 2 : 0;
+  // 별 보상 = 스킬트리용 황금 씨앗: ★★ 처음 +1, ★★★ 처음 +1
+  const prevStars = SAVE.stars[si] || 0;
+  const goldGain = win ? Math.max(0, (stars - 1) - Math.max(0, prevStars - 1)) : 0;
   SAVE.gold += goldGain;
-  if (win){ SAVE.stars[si] = Math.max(SAVE.stars[si]||0, stars); if (first) SAVE.cleared = si + 1; }
+  // 10·20스테이지 보스: 장비 1개 무작위
+  let drop = null;
+  const eqSet = win ? Object.keys(EQ_SETS).find(k => EQ_SETS[k].si === si) : null;
+  if (eqSet){ drop = rollEquip(eqSet); if (!drop) seeds += 100; }
+  SAVE.seeds += seeds;
+  if (win){ SAVE.stars[si] = Math.max(prevStars, stars); if (first) SAVE.cleared = si + 1; }
   persist();
   setTimeout(() => {
     show('hud', false);
@@ -764,7 +876,10 @@ function endBattle(win){
     $('resStars').innerHTML = [0,1,2].map(i => `<i class="${i<stars?'on':''}" style="animation-delay:${0.2+i*0.25}s">★</i>`).join('');
     const t = Math.floor(G.time);
     const rr = G.rare.shiny + G.rare.legend ? ` · ★레어 ${G.rare.shiny} ◆유니크 ${G.rare.legend}` : '';
-    $('resInfo').innerHTML = `걸린 시간 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} (★ 목표 ${Math.floor(par/60)}:${String(par%60).padStart(2,'0')}) · 물리친 해충 ${G.kills}마리${rr}<br><span class="seedico"></span> 씨앗 +${seeds}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}`;
+    const dropHtml = drop ? `<div class="drop"><canvas id="dropIco" width="72" height="72"></canvas><div><b>장비 획득!</b><br>${EQ_SETS[drop.set].items[drop.slot]}<br><small>${EQ_DESC[drop.slot](EQ_SETS[drop.set].val[drop.slot])}</small></div></div>`
+      : eqSet ? `<div class="drop"><div><b>${EQ_SETS[eqSet].name} 세트를 모두 모았어요!</b><br><small>대신 씨앗 +100</small></div></div>` : '';
+    $('resInfo').innerHTML = `걸린 시간 <b>${fmtT(t)}</b> · 물리친 해충 ${G.kills}마리${rr}<br><small>★★★ ${fmtT(t3)} 이내 · ★★ ${fmtT(t2)} 이내</small><br><span class="seedico"></span> 씨앗 +${seeds}${goldGain ? ` · <span class="goldico"></span> 황금 씨앗 +${goldGain}` : ''}${dropHtml}`;
+    if (drop) drawEqIcon($('dropIco'), drop.set, drop.slot);
     $('resNext').style.display = win ? '' : 'none';
     $('resRetry').style.display = win ? 'none' : '';
     const last = si === STAGES.length-1, st2 = STAGES[si];
@@ -852,15 +967,15 @@ function recolor(src, vk){
 function sprite(art, mode, f, happy, vk, K){
   K = K || PIXK[art];
   if (vk){
-    const key = art+'|'+mode+f+'|'+vk+'|'+K;
+    const key = art+'|'+mode+f+'|'+vk+'|'+K+(art==='hero'?'|'+eqSig():'');
     let c = SPRC.get(key);
     if (!c){ c = recolor(sprite(art, mode, f, happy, null, K), vk); SPRC.set(key, c); }
     return c;
   }
-  const key = art+'|'+mode+f+(happy?'h':'')+'|'+K;
+  const key = art+'|'+mode+f+(happy?'h':'')+'|'+K+(art==='hero'?'|'+eqSig():'');
   let c = SPRC.get(key);
   if (!c){
-    const pose = poseOf(mode, f); pose.happy = !!happy;
+    const pose = poseOf(mode, f); pose.happy = !!happy; if (art === 'hero') pose.eq = SAVE.equip;
     c = pixelize(x => ART.draw(x, art, pose), BOUNDS[art], K);
     SPRC.set(key, c);
   }
