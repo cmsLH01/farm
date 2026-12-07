@@ -129,17 +129,21 @@ button:disabled{cursor:not-allowed}
 .sk.mini.on{background:#ffd24a}
 .help{color:#e8d4b0;font-size:13px;text-align:center;opacity:.8;margin-top:2px}
 html.portrait #wrap{padding:6px}
-html.portrait #title.ov{padding-top:calc((100vw - 24px)*1.183*0.45)}
-html.portrait #ending.ov{padding-top:calc((100vw - 24px)*1.183*0.12)}
-html.portrait #muteBtn{top:calc((100vw - 24px)*1.183 - 46px) !important}
+html.portrait #title.ov{padding-top:calc(var(--ch, 60vh)*0.42)}
+html.portrait #ending.ov{padding-top:calc(var(--ch, 60vh)*0.1)}
+html.portrait #muteBtn{top:calc(var(--ch, 60vh) - 40px) !important}
 html.portrait #cards{grid-template-columns:repeat(3,1fr);gap:6px}
-html.portrait .card{min-height:84px;padding:4px}
+html.portrait .card{min-height:0;padding:3px 2px;gap:0}
+html.portrait .cname{font-size:11px}
+html.portrait .ccost{font-size:12px}
+html.portrait #hud{margin-top:6px;gap:6px}
+html.portrait body{min-height:100dvh}
 html.portrait #ctrl{gap:6px}
-html.portrait .mv{width:56px;flex:0 0 56px;font-size:26px;min-height:64px;padding:0}
+html.portrait .mv{width:56px;flex:0 0 56px;font-size:26px;min-height:56px;padding:0}
 html.portrait #skills{min-width:0;gap:5px}
 html.portrait .sk{min-width:0;padding:2px}
 html.portrait .sk.mini{min-width:0;flex:0 0 38px;font-size:14px}
-html.portrait .sk{min-height:64px}
+html.portrait .sk{min-height:56px}
 html.portrait .sk .sic{width:40px;height:40px}
 @media (max-width:700px){
   #wrap{padding:6px}

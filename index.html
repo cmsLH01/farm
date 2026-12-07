@@ -129,17 +129,21 @@ button:disabled{cursor:not-allowed}
 .sk.mini.on{background:#ffd24a}
 .help{color:#e8d4b0;font-size:13px;text-align:center;opacity:.8;margin-top:2px}
 html.portrait #wrap{padding:6px}
-html.portrait #title.ov{padding-top:calc((100vw - 24px)*1.183*0.45)}
-html.portrait #ending.ov{padding-top:calc((100vw - 24px)*1.183*0.12)}
-html.portrait #muteBtn{top:calc((100vw - 24px)*1.183 - 46px) !important}
+html.portrait #title.ov{padding-top:calc(var(--ch, 60vh)*0.42)}
+html.portrait #ending.ov{padding-top:calc(var(--ch, 60vh)*0.1)}
+html.portrait #muteBtn{top:calc(var(--ch, 60vh) - 40px) !important}
 html.portrait #cards{grid-template-columns:repeat(3,1fr);gap:6px}
-html.portrait .card{min-height:84px;padding:4px}
+html.portrait .card{min-height:0;padding:3px 2px;gap:0}
+html.portrait .cname{font-size:11px}
+html.portrait .ccost{font-size:12px}
+html.portrait #hud{margin-top:6px;gap:6px}
+html.portrait body{min-height:100dvh}
 html.portrait #ctrl{gap:6px}
-html.portrait .mv{width:56px;flex:0 0 56px;font-size:26px;min-height:64px;padding:0}
+html.portrait .mv{width:56px;flex:0 0 56px;font-size:26px;min-height:56px;padding:0}
 html.portrait #skills{min-width:0;gap:5px}
 html.portrait .sk{min-width:0;padding:2px}
 html.portrait .sk.mini{min-width:0;flex:0 0 38px;font-size:14px}
-html.portrait .sk{min-height:64px}
+html.portrait .sk{min-height:56px}
 html.portrait .sk .sic{width:40px;height:40px}
 @media (max-width:700px){
   #wrap{padding:6px}
@@ -1612,7 +1616,7 @@ function buildCards(){
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
     if (!locked){
-      b.appendChild(iconCanvas(d.art, 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
+      b.appendChild(iconCanvas(d.art, PORTRAIT ? 42 : 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
       const info = document.createElement('div'); info.className = 'cinfo';
       info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${d.cost}</span>`;
       b.appendChild(info);
@@ -2435,6 +2439,24 @@ $('pResume').onclick = togglePause;
 $('pRetry').onclick = () => { show('pause', false); startBattle(G.si); };
 $('pMap').onclick = () => { show('pause', false); G = null; toMap(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.state === 'play' && mode === 'battle') togglePause(); });
+
+// ---------- 세로 화면: 화면 높이에 맞추기 ----------
+function fitPortrait(){
+  if (!PORTRAIT) return;
+  const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const vw = window.innerWidth;
+  const hud = $('hud'), tb = $('talkBox');
+  const below = hud.classList.contains('on') ? hud.offsetHeight + 8 : tb.classList.contains('on') ? tb.offsetHeight + 30 : 0;
+  const maxH = vh - below - 24;
+  const w = Math.max(220, Math.min(vw - 12, Math.floor(maxH * W / H)));
+  const stage = $('stage');
+  stage.style.width = w + 'px'; stage.style.margin = '0 auto';
+  const ch = w * H / W;
+  document.documentElement.style.setProperty('--ch', ch + 'px');
+}
+window.addEventListener('resize', fitPortrait);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitPortrait);
+setInterval(fitPortrait, 400);
 
 // ---------- 루프 ----------
 let last = performance.now();

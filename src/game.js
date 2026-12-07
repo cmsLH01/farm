@@ -311,7 +311,7 @@ function buildCards(){
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
     if (!locked){
-      b.appendChild(iconCanvas(d.art, 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
+      b.appendChild(iconCanvas(d.art, PORTRAIT ? 42 : 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
       const info = document.createElement('div'); info.className = 'cinfo';
       info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${d.cost}</span>`;
       b.appendChild(info);
@@ -1134,6 +1134,24 @@ $('pResume').onclick = togglePause;
 $('pRetry').onclick = () => { show('pause', false); startBattle(G.si); };
 $('pMap').onclick = () => { show('pause', false); G = null; toMap(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.state === 'play' && mode === 'battle') togglePause(); });
+
+// ---------- 세로 화면: 화면 높이에 맞추기 ----------
+function fitPortrait(){
+  if (!PORTRAIT) return;
+  const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const vw = window.innerWidth;
+  const hud = $('hud'), tb = $('talkBox');
+  const below = hud.classList.contains('on') ? hud.offsetHeight + 8 : tb.classList.contains('on') ? tb.offsetHeight + 30 : 0;
+  const maxH = vh - below - 24;
+  const w = Math.max(220, Math.min(vw - 12, Math.floor(maxH * W / H)));
+  const stage = $('stage');
+  stage.style.width = w + 'px'; stage.style.margin = '0 auto';
+  const ch = w * H / W;
+  document.documentElement.style.setProperty('--ch', ch + 'px');
+}
+window.addEventListener('resize', fitPortrait);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitPortrait);
+setInterval(fitPortrait, 400);
 
 // ---------- 루프 ----------
 let last = performance.now();
