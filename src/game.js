@@ -565,6 +565,25 @@ function spawnEnemy(k, x){
   G.enemies.push(u);
   return u;
 }
+// ---------- 대공세: 일반 스테이지에서 둥지 체력이 절반 아래로 떨어지면 한 번 ----------
+function startSurge(){
+  const st = G.st, late = G.si >= 10, n = late ? 3 : 5;   // 2탄은 원래 빠듯해서 작게
+  G.surged = true; G.shake = 6; SFX.play('boom');
+  G.banner = { text:'대공세!', sub:'왕관 쓴 정예 적이 몰려와요!', t:0, dur:2.2 };
+  G.surgeQ = [];
+  for (let i = 0; i < n; i++) G.surgeQ.push({ t: i*0.35, k: pickWeighted(st.pool) });
+  // 정예: 무리 중 가장 단단한 종류 (체력 2.2배, 공격 1.3배, 더 크게, 잡으면 햇빛 듬뿍)
+  const ek = Object.keys(st.pool).sort((a,b) => ENEMIES[b].hp - ENEMIES[a].hp)[0];
+  G.surgeQ.push({ t: n*0.35 + 0.2, k: ek, elite: true, hm: late ? 1.6 : 2.2, am: late ? 1.15 : 1.3 });
+}
+function stepSurge(dt){
+  if (!G.surgeQ || !G.surgeQ.length) return;
+  for (const q of G.surgeQ) q.t -= dt;
+  while (G.surgeQ.length && G.surgeQ[0].t <= 0){
+    const q = G.surgeQ.shift(), e = spawnEnemy(q.k, G.nest.x - 50 + rand(-10, 10));
+    if (q.elite){ e.elite = true; e.var = 'shiny'; e.hp = e.maxHp = e.maxHp*q.hm; e.atk *= q.am; }
+  }
+}
 // 단단한 적(달팽이·풍뎅이)은 초반엔 드물게, 시간이 지날수록 원래 비율로
 const HEAVY = { snail:1, beetle:1 };
 function rampPool(pool, prog){ const o = {}; for (const k in pool) o[k] = HEAVY[k] ? pool[k]*(0.15 + 0.85*prog) : pool[k]; return o; }
@@ -851,9 +870,11 @@ function update(dt){
   G.allies = G.allies.filter(a => { if (a.hp > 0) return true; G.lostUnits++; SFX.play('die', 0.08); fx({ type:'die', art:a.def.art, side:1, x:a.x, y:a.y, sc:a.def.scale*SC, dur:0.7 }); return false; });
   G.enemies = G.enemies.filter(e => {
     if (e.hp > 0) return true;
-    G.sun = Math.min(sunMax(), G.sun + killReward(e.def)); G.kills++; SFX.play('coin', 0.07);
+    const kr = killReward(e.def) * (e.elite ? 8 : 1);
+    G.sun = Math.min(sunMax(), G.sun + kr); G.kills++; SFX.play('coin', 0.07);
+    if (e.elite){ text(e.x, GROUND - 150, '정예 격파!', '#ffe680', 26); G.shake = 6; }
     fx({ type:'die', art:e.def.art, side:-1, x:e.x, y:e.y, sc:e.def.scale*SC, dur:0.7 });
-    fx({ type:'text', x:e.x, y:e.y - 50, s:'+'+killReward(e.def), color:'#ffe066', size:15, dur:0.9, sun:true });
+    fx({ type:'text', x:e.x, y:e.y - 50, s:'+'+kr, color:'#ffe066', size:e.elite ? 22 : 15, dur:0.9, sun:true });
     if (e.boss){ G.bossDead = true; G.boss = null; G.shake = 14; SFX.play('boom'); SFX.music('battle'); G.banner = { text: e.def.name + ' 격파!', sub:'이제 둥지를 부수세요!', t:0, dur:2.2 }; text(e.x, GROUND - 170, e.def.name + ' 격파!', '#fff', 30); fx({ type:'boom', x:e.x, y:GROUND, r:140, dur:0.8 }); }
     return false;
   });
@@ -866,6 +887,8 @@ function update(dt){
     G.spawnT = lerp(st.iv[0], st.iv[1], prog) * rand(0.7, 1.3) * (G.boss ? 1.6 : 1) * 1.2;
     spawnEnemy(pickWeighted(rampPool(st.pool, prog)));
   }
+  if (!st.boss && !G.surged && G.nest.hp > 0 && G.nest.hp < G.nest.maxHp*0.5) startSurge();
+  stepSurge(dt);
   if (!G.rage && G.nest.hp < G.nest.maxHp*0.45 && !nestShielded()){
     G.rage = true;
     for (let i=0;i<4;i++) setTimeout(() => { if (G && G.state === 'play') spawnEnemy(pickWeighted(st.pool)); }, i*350);
@@ -1061,7 +1084,7 @@ function drawUnit(u, camX){
     ctx.fillStyle = '#7a5630'; ctx.fillRect(x-30, GROUND, 60, 9); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x-21, GROUND-6, 42, 6); ctx.fillRect(x-30, GROUND+6, 60, 3);
     return;
   }
-  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = d.pk || PIXK[art], vk = u.var || d.tint || (u.awake ? 'awake' : null);
+  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = (d.pk || PIXK[art]) * (u.elite ? 1.35 : 1), vk = u.var || d.tint || (u.awake ? 'awake' : null);
   const spr = sprite(art, 'i', 0, false, null, K);
   const sw = spr.width*PS*0.32;
   ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(x - sw, y - 3, sw*2, 6);
@@ -1074,6 +1097,13 @@ function drawUnit(u, camX){
   if (u.flash > 0) ctx.translate(0, PS);
   blitChar(art, mode, f, flip, PS, false, vk, K);
   ctx.restore();
+  if (u.elite){ // 정예 왕관
+    const cy = snap(y + spr.offY*PS - PS*3), cx = x;
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(cx - PS*5, cy - PS, PS*10, PS*6);
+    ctx.fillStyle = '#ffd23a'; ctx.fillRect(cx - PS*4, cy + PS*2, PS*8, PS*2);
+    for (const dx of [-4, -1, 2]) ctx.fillRect(cx + dx*PS, cy, PS*2, PS*2);
+    ctx.fillStyle = '#ff4a6a'; ctx.fillRect(cx - PS, cy + PS*2, PS*2, PS);
+  }
   if (d.tint === 'evil'){ // 세뇌 오라
     for (let i=0;i<4;i++){ const a = T*2.4 + i*1.57; const px = snap(x + Math.cos(a)*spr.width*1.3), py = snap(y + spr.offY*PS*0.55 + Math.sin(a)*spr.height*0.9);
       ctx.fillStyle = i%2 ? '#c070ff' : '#ff4a6a'; ctx.fillRect(px, py, PS*2, PS*2); }

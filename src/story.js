@@ -50,7 +50,7 @@ function mk(si, o){
     ch: si < 10 ? 0 : 1,
     time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : 'night',
     nestHp: 600 + si*80,
-    mult: 1 + si*0.017,
+    mult: (1 + si*0.017) * (!o.boss && si < 10 ? 1.08 : 1),   // 1탄 일반 스테이지만 +8%
     iv: [Math.max(2.6, 3.4 - si*0.035), Math.max(1.55, 2.2 - si*0.03)],
     ramp: 140,
     bossAt: 0.65, bossTime: 75,
