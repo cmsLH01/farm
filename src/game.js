@@ -182,7 +182,7 @@ let G = null, TALK = null, speed = 1;
 const keys = { left:false, right:false };
 
 function show(id, on){ $(id).classList.toggle('on', on); }
-function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party','dex'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
+function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party','dex','navbar'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
 
 // ---------- 아이콘 ----------
 function iconCanvas(art, size=84, bg, vk){
@@ -305,11 +305,13 @@ function toMap(){
     });
     el.appendChild(row);
   });
-  show('map', true);
+  show('map', true); navOn('map');
   const nx = el.querySelector('.node.next'); if (nx) nx.scrollIntoView({ block:'center' });
 }
-$('btnShop').onclick = toShop;
-$('btnTitle').onclick = toTitle;
+// 하단 고정 메뉴
+const NAV_GO = { map: () => toMap(), shop: () => toShop(), dex: () => toDex(), title: () => toTitle() };
+document.querySelectorAll('#navbar button').forEach(b => b.onclick = () => { if (b.classList.contains('cur')) return; NAV_GO[b.dataset.nav](); });
+function navOn(k){ show('navbar', true); document.querySelectorAll('#navbar button').forEach(b => b.classList.toggle('cur', b.dataset.nav === k)); }
 
 function goStage(si){
   const st = STAGES[si];
@@ -364,7 +366,7 @@ function showParty(si, go, cap = 6){
 // ---------- 상점 ----------
 function toShop(){
   hideAll(); mode = 'shop';
-  renderShop(); show('shop', true);
+  renderShop(); show('shop', true); navOn('shop');
 }
 let treeTab = 'sprout';
 function renderShop(){
@@ -500,7 +502,6 @@ function renderEquip(el){
     row.appendChild(opts); el.appendChild(row);
   }
 }
-$('shopBack').onclick = toMap;
 // ---------- 도감 ----------
 const ENEMY_DESC = {
   aphid:'떼로 몰려오는 작은 해충', hopper:'가장 빠른 도적', rat:'빠르고 힘센 도둑', magpie:'멀리서 도토리를 던짐',
@@ -511,7 +512,7 @@ const ENEMY_DESC = {
 };
 let dexTab = 'e';
 function silhouette(cv){ const x = cv.getContext('2d'); x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(70,50,36,.45)'; x.fillRect(0,0,cv.width,cv.height); x.globalCompositeOperation = 'source-over'; }
-function toDex(){ hideAll(); mode = 'dex'; renderDex(); show('dex', true); }
+function toDex(){ hideAll(); mode = 'dex'; renderDex(); show('dex', true); navOn('dex'); }
 function renderDex(){
   const el = $('dexList'); el.innerHTML = '';
   const cell = (cv, name, sub, known) => { const c = document.createElement('div'); c.className = 'dexc' + (known ? '' : ' lock'); c.appendChild(cv);
@@ -544,8 +545,6 @@ function renderDex(){
   document.querySelectorAll('#dexTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === dexTab));
 }
 document.querySelectorAll('#dexTabs button').forEach(b => b.onclick = () => { dexTab = b.dataset.t; renderDex(); });
-$('btnDex').onclick = toDex;
-$('dexBack').onclick = toMap;
 $('shopReset').onclick = () => ask('강화를 초기화할까요?', '찍은 강화·특성·각성을 모두 되돌려요.<br>쓴 씨앗과 황금 씨앗은 전부 돌려받아요.', '초기화', () => { resetTree(); renderShop(); }, true);
 
 // ---------- 대화 ----------

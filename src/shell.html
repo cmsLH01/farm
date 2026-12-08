@@ -73,7 +73,14 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @keyframes pulse{50%{box-shadow:0 4px 0 var(--ol),0 0 0 5px rgba(255,210,74,.7)}}
 .mapbtns{display:flex;gap:10px;margin-top:12px;justify-content:flex-end}
 .mapbtns button{padding:8px 18px;font-size:18px}
-#btnShop{background:#ffd24a}
+/* 하단 고정 메뉴: 지도·강화 트리·도감·처음 화면 */
+#navbar{position:absolute;left:0;right:0;bottom:0;z-index:8;display:none;gap:6px;padding:6px 8px;background:#5a3a22;border-top:4px solid var(--ol)}
+#navbar.on{display:flex}
+#navbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 4px;font-size:17px;white-space:nowrap}
+#navbar button.cur{background:#ffe28a;transform:translateY(2px);box-shadow:inset 3px 3px 0 rgba(0,0,0,.15), 0 2px 0 var(--ol)}
+#map.ov,#shop.ov,#dex.ov{padding-bottom:70px}
+#resetAsk.ov,#party.ov{z-index:9}
+
 /* 상점 */
 #shop .paper{width:100%;max-width:900px;padding:14px 16px}
 #shopList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
@@ -270,6 +277,9 @@ html.portrait .sk .sic{width:40px;height:40px}
   #title.ov{background:transparent;justify-content:flex-start;align-items:center;padding-top:calc((100vw - 20px)*0.5 + 40px)}
   #ending.ov{background:transparent;padding-top:calc((100vw - 20px)*0.5 + 30px)}
   #map.ov,#shop.ov{padding-top:12px}
+  #navbar{position:fixed;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  #navbar button{flex-direction:column;gap:0;font-size:18px;line-height:1.1} #navbar button span{font-size:12px}
+  #map.ov,#shop.ov,#dex.ov{padding-bottom:84px}
   #result.ov,#pause.ov,#resetAsk.ov{align-items:center}
   #talkBox{position:relative;left:auto;right:auto;bottom:auto;margin:22px 8px 8px}
   #talkBox .tb{min-height:120px}
@@ -301,7 +311,6 @@ html.portrait .sk .sic{width:40px;height:40px}
       <div class="paper">
         <div class="maphead"><h2>🗺️ 햇살마을 지도</h2><div class="seedbox"><span class="seedico"></span><span id="seedCount">0</span></div></div>
         <div id="chapters"></div>
-        <div class="mapbtns"><button id="btnDex">📖 도감</button><button id="btnShop">🌱 강화 트리</button><button id="btnTitle">처음 화면</button></div>
       </div>
     </div>
 
@@ -310,7 +319,7 @@ html.portrait .sk .sic{width:40px;height:40px}
         <div class="maphead"><h2>🌱 강화 트리</h2><div class="wallet"><div class="seedbox"><span class="seedico"></span><span id="shopSeeds">0</span></div><div class="seedbox gold"><span class="goldico"></span><span id="shopGold">0</span></div></div></div>
         <div id="treeTabs"></div>
         <div id="shopList"></div>
-        <div class="mapbtns"><button id="shopReset" title="찍은 강화·특성·각성을 모두 되돌리고 씨앗을 돌려받아요">초기화 (무료)</button><button id="shopBack">지도로</button></div>
+        <div class="mapbtns"><button id="shopReset" title="찍은 강화·특성·각성을 모두 되돌리고 씨앗을 돌려받아요">초기화 (무료)</button></div>
       </div>
     </div>
 
@@ -342,9 +351,10 @@ html.portrait .sk .sic{width:40px;height:40px}
         <h2>📖 도감 <small id="dexCount"></small></h2>
         <div id="dexTabs" class="dextabs"><button data-t="e">만난 적</button><button data-t="r">레어·유니크</button><button data-t="d">요리</button></div>
         <div id="dexList" class="dexlist"></div>
-        <div class="mapbtns"><button id="dexBack">지도로</button></div>
       </div>
     </div>
+
+    <nav id="navbar"><button data-nav="map">🗺️<span>지도</span></button><button data-nav="shop">🌱<span>강화 트리</span></button><button data-nav="dex">📖<span>도감</span></button><button data-nav="title">🏠<span>처음 화면</span></button></nav>
 
     <div class="ov" id="party">
       <div class="paper ptpaper">
