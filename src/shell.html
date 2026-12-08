@@ -20,8 +20,6 @@ body{margin:0;min-height:100vh;word-break:keep-all;overflow-wrap:break-word;back
   font-family:"Galmuri11","Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
 #wrap{width:100%;max-width:1000px;padding:10px}
 #stage{position:relative;border-radius:0;overflow:hidden;border:6px solid var(--ol);box-shadow:0 6px 0 #1e120a, 0 12px 30px rgba(0,0,0,.4)}
-#sk_compost{touch-action:none}
-#sk_compost.aiming{transform:translateY(2px) scale(.96);background:#ffe28a}
 canvas#cv{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated}
 canvas{image-rendering:pixelated}
 button{font:inherit;cursor:pointer;border:4px solid var(--ol);border-radius:0;background:var(--cream);color:var(--ink);box-shadow:inset -4px -4px 0 rgba(0,0,0,.15), inset 4px 4px 0 rgba(255,255,255,.6), 0 4px 0 var(--ol);transition:transform .06s, box-shadow .06s}
@@ -89,6 +87,22 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #navbar button.cur{background:#ffe28a;transform:translateY(2px);box-shadow:inset 3px 3px 0 rgba(0,0,0,.15), 0 2px 0 var(--ol)}
 #map.ov,#shop.ov,#dex.ov{padding-bottom:70px}
 #resetAsk.ov,#party.ov{z-index:9}
+/* 처음 하는 사람 설명 */
+#coach{display:none}
+#coach.on{display:block}
+#coachDim{position:fixed;inset:0;z-index:40;background:transparent}
+#coach.wait #coachDim{display:none}
+#coachRing{position:fixed;z-index:41;border:4px solid #ffe066;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px var(--ol), 0 0 0 9999px rgba(30,18,8,.55);animation:coachPulse 1s ease-in-out infinite}
+#coach.wait #coachRing{box-shadow:0 0 0 3px var(--ol), 0 0 0 9999px rgba(30,18,8,.18)}
+@keyframes coachPulse{50%{border-color:#fff6c8;transform:scale(1.03)}}
+#coachBox{position:fixed;z-index:42;background:var(--paper);border:4px solid var(--ol);border-radius:14px;padding:12px 14px 12px;box-shadow:0 5px 0 var(--ol);font-size:16px;line-height:1.5;color:var(--ink)}
+#coach.wait #coachBox{pointer-events:none}
+#coachTitle{font-size:19px;font-weight:bold;color:#c8432a;margin-bottom:4px}
+#coachTitle::before{content:'🌾 '}
+#coachBody b{color:#8a3a10}
+#coachBody small{color:#8a6a4a}
+#coachHint{margin-top:8px;font-size:15px;color:#3f8e24;font-weight:bold;animation:coachPulse 1s ease-in-out infinite}
+#coachBtn{display:block;margin:10px 0 0 auto;padding:7px 16px;font-size:17px;background:#9be06a}
 
 /* 상점 */
 #shop .paper{width:100%;max-width:900px;padding:14px 16px}
@@ -363,6 +377,7 @@ html.portrait .sk .sic{width:40px;height:40px}
       </div>
     </div>
 
+    <div id="coach"><div id="coachDim"></div><div id="coachRing"></div><div id="coachBox"><div id="coachTitle"></div><div id="coachBody"></div><div id="coachHint"></div><button id="coachBtn">알겠어요 ▶</button></div></div>
     <nav id="navbar"><button data-nav="map">🗺️<span>지도</span></button><button data-nav="shop">🌱<span>강화 트리</span></button><button data-nav="dex">📖<span>도감</span></button><button data-nav="title">🏠<span>처음 화면</span></button></nav>
 
     <div class="ov" id="party">
@@ -387,6 +402,7 @@ html.portrait .sk .sic{width:40px;height:40px}
       <div class="paper">
         <h2>잠깐 쉬어요</h2>
         <div class="rbtns"><button id="pResume" style="background:#9be06a">계속하기</button><button id="pRetry">다시 하기</button><button id="pMap">지도로</button></div>
+        <button id="pTips" style="margin-top:10px;font-size:15px;padding:6px 12px">처음 설명 다시 보기</button>
       </div>
     </div>
   </div>

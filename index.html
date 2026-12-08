@@ -20,8 +20,6 @@ body{margin:0;min-height:100vh;word-break:keep-all;overflow-wrap:break-word;back
   font-family:"Galmuri11","Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
 #wrap{width:100%;max-width:1000px;padding:10px}
 #stage{position:relative;border-radius:0;overflow:hidden;border:6px solid var(--ol);box-shadow:0 6px 0 #1e120a, 0 12px 30px rgba(0,0,0,.4)}
-#sk_compost{touch-action:none}
-#sk_compost.aiming{transform:translateY(2px) scale(.96);background:#ffe28a}
 canvas#cv{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated}
 canvas{image-rendering:pixelated}
 button{font:inherit;cursor:pointer;border:4px solid var(--ol);border-radius:0;background:var(--cream);color:var(--ink);box-shadow:inset -4px -4px 0 rgba(0,0,0,.15), inset 4px 4px 0 rgba(255,255,255,.6), 0 4px 0 var(--ol);transition:transform .06s, box-shadow .06s}
@@ -89,6 +87,22 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #navbar button.cur{background:#ffe28a;transform:translateY(2px);box-shadow:inset 3px 3px 0 rgba(0,0,0,.15), 0 2px 0 var(--ol)}
 #map.ov,#shop.ov,#dex.ov{padding-bottom:70px}
 #resetAsk.ov,#party.ov{z-index:9}
+/* 처음 하는 사람 설명 */
+#coach{display:none}
+#coach.on{display:block}
+#coachDim{position:fixed;inset:0;z-index:40;background:transparent}
+#coach.wait #coachDim{display:none}
+#coachRing{position:fixed;z-index:41;border:4px solid #ffe066;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px var(--ol), 0 0 0 9999px rgba(30,18,8,.55);animation:coachPulse 1s ease-in-out infinite}
+#coach.wait #coachRing{box-shadow:0 0 0 3px var(--ol), 0 0 0 9999px rgba(30,18,8,.18)}
+@keyframes coachPulse{50%{border-color:#fff6c8;transform:scale(1.03)}}
+#coachBox{position:fixed;z-index:42;background:var(--paper);border:4px solid var(--ol);border-radius:14px;padding:12px 14px 12px;box-shadow:0 5px 0 var(--ol);font-size:16px;line-height:1.5;color:var(--ink)}
+#coach.wait #coachBox{pointer-events:none}
+#coachTitle{font-size:19px;font-weight:bold;color:#c8432a;margin-bottom:4px}
+#coachTitle::before{content:'🌾 '}
+#coachBody b{color:#8a3a10}
+#coachBody small{color:#8a6a4a}
+#coachHint{margin-top:8px;font-size:15px;color:#3f8e24;font-weight:bold;animation:coachPulse 1s ease-in-out infinite}
+#coachBtn{display:block;margin:10px 0 0 auto;padding:7px 16px;font-size:17px;background:#9be06a}
 
 /* 상점 */
 #shop .paper{width:100%;max-width:900px;padding:14px 16px}
@@ -363,6 +377,7 @@ html.portrait .sk .sic{width:40px;height:40px}
       </div>
     </div>
 
+    <div id="coach"><div id="coachDim"></div><div id="coachRing"></div><div id="coachBox"><div id="coachTitle"></div><div id="coachBody"></div><div id="coachHint"></div><button id="coachBtn">알겠어요 ▶</button></div></div>
     <nav id="navbar"><button data-nav="map">🗺️<span>지도</span></button><button data-nav="shop">🌱<span>강화 트리</span></button><button data-nav="dex">📖<span>도감</span></button><button data-nav="title">🏠<span>처음 화면</span></button></nav>
 
     <div class="ov" id="party">
@@ -387,6 +402,7 @@ html.portrait .sk .sic{width:40px;height:40px}
       <div class="paper">
         <h2>잠깐 쉬어요</h2>
         <div class="rbtns"><button id="pResume" style="background:#9be06a">계속하기</button><button id="pRetry">다시 하기</button><button id="pMap">지도로</button></div>
+        <button id="pTips" style="margin-top:10px;font-size:15px;padding:6px 12px">처음 설명 다시 보기</button>
       </div>
     </div>
   </div>
@@ -2030,6 +2046,7 @@ document.documentElement.classList.toggle('portrait', PORTRAIT);
 const FONT = '"Galmuri11","Galmuri9","Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const cv = document.getElementById('cv'), MAIN = cv.getContext('2d');
 let ctx = MAIN;
+let COACH = null, COACH_HOLD = false;   // 처음 설명 (아래 코치 참고)
 // 아이폰 사파리: 두 손가락 확대·두 번 탭 확대 막기 (빠른 연타 소환은 그대로)
 ['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive:false }));
 document.addEventListener('dblclick', e => e.preventDefault(), { passive:false });
@@ -2208,7 +2225,7 @@ let G = null, TALK = null, speed = 1;
 const keys = { left:false, right:false };
 
 function show(id, on){ $(id).classList.toggle('on', on); }
-function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party','dex','navbar'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
+function hideAll(){ if (COACH) coachClose(true); ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party','dex','navbar'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
 
 // ---------- 아이콘 ----------
 function iconCanvas(art, size=84, bg, vk){
@@ -2729,6 +2746,7 @@ function spawnAlly(k){
     G.rare[vk]++;
     if (!SAVE.dex.r[k + '_' + vk]){ SAVE.dex.r[k + '_' + vk] = 1; persist(); }
     G.notices.push({ vk, text:`${v.name} ${d.name} 등장!`, sub:`힘 ×${v.mul}`, t:0, dur: vk === 'legend' ? 2.2 : 1.8 });
+    setTimeout(() => tipOnce('rare', { title:'레어 · 유니크', target: () => worldRect(u.x - 40, u.y - 100, 80, 106), body:'가끔 반짝이는 <b>레어 ★</b>나 <b>유니크 ◆</b> 채소가 나와요.<br>보통보다 훨씬 강해요! 만난 친구는 <b>도감</b>에 기록돼요.' }), 1900);
     SFX.play(vk === 'legend' ? 'win' : 'up');
     if (vk === 'legend') G.shake = 6;
   }
@@ -2739,6 +2757,8 @@ function spawnEnemy(k, x){
   const d = ENEMIES[k];
   if (!SAVE.dex.e[k]){ SAVE.dex.e[k] = 1; persist(); }
   const u = newUnit(-1, k, d, x ?? G.nest.x - 50);
+  if (!d.boss && CLS_OF && CLS_OF[k] && G.si >= 2 && !tipsSeen().cls) setTimeout(() => { const c = CLS_OF[k]; tipOnce('cls', { title:'병과 상성', target: () => G.enemies.includes(u) ? worldRect(u.x - 36, u.y - 90, 72, 96) : null,
+    body:`적과 친구 모두 병과가 있어요. 화살표 쪽에 <b>강해요 (×1.5)</b><br><span style="font-size:20px">${ci('inf')} → ${ci('rng')} → ${ci('mag')} → ${ci('arm')} → ${ci('inf')}</span><br>칼 → 화살 → 마법봉 → 방패 → 칼<br>이 적은 ${ci(c)} — 체력바 옆 마크를 보고 골라 부르세요.` }); }, 400);
   if (d.boss){ u.boss = k; u.bt = 6; u.y = GROUND + 14; G.boss = u; }
   G.enemies.push(u);
   return u;
@@ -2748,6 +2768,7 @@ function startSurge(){
   const st = G.st, n = 5;
   G.surged = true; G.shake = 6; SFX.play('boom');
   G.banner = { text:'대공세!', sub:'왕관 쓴 정예 적이 몰려와요!', t:0, dur:2.2 };
+  setTimeout(() => tipOnce('surge', { title:'대공세!', target: TG.nestHud, body:'둥지가 위험해지면 적이 한꺼번에 몰려와요.<br>왕관을 쓴 <b>정예</b>는 단단하지만,<br>잡으면 햇빛을 아주 많이 줘요. 폭탄을 아껴 두세요!' }), 2300);
   G.surgeQ = [];
   for (let i = 0; i < n; i++) G.surgeQ.push({ t: i*0.35, k: pickWeighted(st.pool) });
   // 정예: 무리 중 가장 단단한 종류 (체력 2.2배, 공격 1.3배, 더 크게, 잡으면 햇빛 듬뿍)
@@ -2802,6 +2823,7 @@ function nestShielded(){ return (G.st.boss && G.bossSpawned && !G.bossDead) || g
 function initGoal(){
   const g = G.st.goal; G.goal = g || null; G.goalN = 0; G.items = []; G.itemsMade = 0; G.cart = null;
   if (!g) return;
+  setTimeout(() => tipOnce('goal_' + g.type, { title:`새 목표: ${GOAL_NAME[g.type]}`, target: () => cvRect(8, (PORTRAIT ? 228 : 64), W - 16, 40), body:({ harvest:'떨어지는 재료를 <b>보리가 잠깐 서 있어서</b> 주워요. 다 모으면 승리!', escort:'<b>재료 수레</b>를 둥지 앞까지 지켜요. 수레는 앞에 친구가 있어야 움직이고, 부서지면 패배예요.', survive:'정해진 시간 동안 <b>헛간을 지키면</b> 승리! 별은 헛간 체력이 많이 남을수록 많이 받아요.', limit:'이번엔 <b>제한</b>이 있어요. 시작 띠의 목표를 확인하세요!' })[g.type] + '<br><small>목표는 위쪽 목표 칸에 보여요</small>' }), 3200);
   if (g.type === 'escort'){
     const u = newUnit(1, 'cart', CART_DEF, G.barn.x + 90);
     u.isCart = true; u.hp = u.maxHp = CART_DEF.hp * (1 + G.si*0.05); u.cartGoods = g.goods || 'potato';
@@ -2891,6 +2913,7 @@ function summonBoss(){
   if (!G || !G.st.boss || G.bossSpawned) return;
   G.bossSpawned = true; SFX.play('boss'); SFX.music('boss');
   G.banner = { text: ENEMIES[G.st.boss].name, sub:'보스 등장!', t:0, dur:2.4, boss:true };
+  setTimeout(() => tipOnce('boss', { title:'보스 등장!', target: TG.nestHud, body:'보스가 있는 동안 둥지는 <b>방벽</b>에 막혀요.<br>보스를 먼저 쓰러뜨려요!<br>바닥에 <b>빨간 표시</b>가 뜨면 곧 공격이 떨어질 자리예요.' }), 2500);
   const b = spawnEnemy(G.st.boss, G.nest.x - 70);
   G.shake = 10;
     fx({ type:'dirt', x:b.x, y:GROUND, dur:0.8 });
@@ -3090,22 +3113,13 @@ function useWater(){
   fx({ type:'rain', x:h.x, dur:1.0 }); SFX.play('heal');
   text(h.x, GROUND - 130, '물뿌리개! 회복', '#9ef07a', 22);
 }
-const canCompost = () => G && G.state === 'play' && G.skill.compost <= 0 && G.hero.dead <= 0 && G.sun >= COMPOST_SUN;
-// 새총 조준: 당긴 반대쪽으로, 당긴 길이만큼 멀리 (p = 0~1)
-const BOMB_R = 120, BOMB_MIN = 90, BOMB_MAX = 560;
-function bombShot(p, dir){
-  const h = G.hero;
-  const tx = clamp(h.x + dir*(BOMB_MIN + (BOMB_MAX - BOMB_MIN)*p), G.barn.x + 40, G.nest.x + 40);
-  return { sx:h.x + dir*10, sy:h.y - 50, tx, ty:GROUND, arc: 60 + 130*p, dur: 0.45 + 0.4*p };
-}
-function useCompost(shot){
-  if (!canCompost()) return;
+function useCompost(){
+  if (!G || G.state !== 'play' || G.skill.compost > 0 || G.hero.dead > 0) return;
   if (!paySun(COMPOST_SUN)) return;
   G.skill.compost = compostCd();
-  const h = G.hero, sh = shot || bombShot(0.15, h.face);
-  if (sh.tx !== h.x) h.face = Math.sign(sh.tx - h.x);
-  text(h.x, GROUND - 130, '퇴비 폭탄!', '#e8b070', 22);
-  G.projs.push({ kind:'bomb', sx:sh.sx, sy:sh.sy, tx:sh.tx, ty:GROUND, arc:sh.arc, t:0, dur:sh.dur, target:{ x:sh.tx, y:GROUND, dummy:true, hp:1 }, fixed:true, dmg:compostDmg(), splash:0, side:1, bomb:true });
+  const h = G.hero, tx = h.x + 160*h.face;
+  text(h.x + 60*h.face, GROUND - 130, '퇴비 폭탄!', '#e8b070', 22);
+  G.projs.push({ kind:'bomb', sx:h.x, sy:h.y - 50, tx, ty:GROUND, t:0, dur:0.55, target:{ x:tx, y:GROUND, dummy:true, hp:1 }, fixed:true, dmg:compostDmg(), splash:0, side:1, bomb:true });
 }
 function upgradeSun(){
   if (!G || G.state !== 'play' || G.sunLv >= SUN_UP_COST.length) return;
@@ -3145,14 +3159,10 @@ function update(dt){
       p.done = true;
       if (p.bomb){
         G.shake = 7;
-        let nHit = 0, nCore = 0;
-        for (const e of G.enemies) if (!e.hidden && Math.abs(e.x - p.tx) <= BOMB_R){ const core = Math.abs(e.x - p.tx) <= 45; nHit++; if (core) nCore++; damage(e, p.dmg*(core ? 1.3 : 1)); }
-        if (nCore > 0 && nHit >= 3) text(p.tx, GROUND - 150, `정통 명중! ×${nHit}`, '#ffe066', 26);
-        else if (nHit >= 3) text(p.tx, GROUND - 150, `명중! ×${nHit}`, '#fff2b0', 22);
-        else if (nCore > 0) text(p.tx, GROUND - 140, '정통!', '#ffe066', 20);
+        for (const e of G.enemies) if (!e.hidden && Math.abs(e.x - p.tx) <= 120) damage(e, p.dmg);
         if (Math.abs(G.nest.x - p.tx) <= 160) damage(G.nest, p.dmg);
         fx({ type:'boom', x:p.tx, y:GROUND, r:120, dur:0.6 }); SFX.play('boom');
-        for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= BOMB_R) e.x += 18;
+        for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= 120) e.x += 18;
       } else if (p.target.hp > 0 && !p.target.hidden){
         CURSRC = p.src || null; hit(p.target, p.dmg, p.splash, p.side); CURSRC = null;
         if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow){ f.slowT = Math.max(f.slowT||0, p.slow); f.slowHard = !!p.slowHard; f.butter = !!p.butter; } if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
@@ -3173,7 +3183,8 @@ function update(dt){
   }
   G.warns = G.warns.filter(w => !w.done);
 
-  if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = heroRespawn(); fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20); }
+  if (h.dead <= 0 && h.hp <= 0){ h.hp = 0; h.dead = heroRespawn(); fx({ type:'die', art:'hero', side:1, x:h.x, y:h.y, sc:HERO_BASE.scale*SC, dur:0.8 }); text(h.x, GROUND - 110, '보리가 쓰러졌어요!', '#ffb3a0', 20);
+    tipOnce('herodown', { title:'보리가 쓰러졌어요', target: () => worldRect(G.barn.x - 40, GROUND - 130, 160, 140), body:`괜찮아요! <b>${heroRespawn()}초 뒤</b> 헛간에서 다시 나와요.<br>그동안은 노란 응원과 스킬을 못 써요.<br>보리는 너무 앞에 혼자 두지 마세요.` }); }
 
   const dead = G.allies.filter(a => a.hp <= 0 && a.kind === 'pumpkin' && a.tr === 'B');
   for (const a of dead){
@@ -3236,6 +3247,7 @@ function update(dt){
 }
 
 function endBattle(win){
+  coachClose(true);
   G.state = 'end'; G.won = win; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
   const si = G.si, r = G.barn.hp / G.barn.maxHp;
   const [t3, t2] = starTimes(si);
@@ -3490,7 +3502,7 @@ function pbar(x,y,w,h,r,col){
 function bar(x,y,w,h,r,col){ pbar(x,y,w,h,r,col); }
 
 function drawProj(p, camX){
-  const k = p.t/p.dur, x = lerp(p.sx, p.tx, k) - camX, y = lerp(p.sy, p.ty, k) - Math.sin(k*Math.PI)*(p.bomb ? (p.arc || 90) : 40);
+  const k = p.t/p.dur, x = lerp(p.sx, p.tx, k) - camX, y = lerp(p.sy, p.ty, k) - Math.sin(k*Math.PI)*(p.bomb?90:40);
   ctx.save(); ctx.translate(x,y); ctx.strokeStyle = ART.OL; ctx.lineWidth = 2;
   if (p.kind === 'pop'){ ctx.fillStyle = '#fffaf0'; for (const [dx,dy,r] of [[0,0,5],[4,-3,4],[-3,-3,3.6],[2,3,3.4]]){ ctx.beginPath(); ctx.arc(dx,dy,r,0,Math.PI*2); ctx.fill(); ctx.stroke(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(-1,2,1.6,0,Math.PI*2); ctx.fill(); }
   else if (p.kind === 'orb'){ const g = ctx.createRadialGradient(0,0,0,0,0,14); g.addColorStop(0,'rgba(220,255,200,1)'); g.addColorStop(1,'rgba(160,240,120,0)'); ctx.fillStyle=g; ctx.fillRect(-14,-14,28,28); ctx.fillStyle='#a8ecff'; ctx.beginPath(); ctx.moveTo(0,-8); ctx.quadraticCurveTo(6,0,0,5); ctx.quadraticCurveTo(-6,0,0,-8); ctx.fill(); ctx.stroke(); }
@@ -3675,7 +3687,6 @@ function drawHUD(){
   }
   if (G.banner) drawBanner(G.banner);
   if (G.notices.length) drawNotice(G.notices[0]);
-  if (G.si === 0 && G.time < 40) drawTutorial();
   if (speed > 1){ ctx.textAlign='left'; ctx.font = `13px ${FONT}`; ctx.fillStyle = '#ffe066'; ctx.fillText('▶▶ 2배속', 12, PORTRAIT ? 206 : 136); }
 }
 function drawTutorial(){
@@ -4033,7 +4044,6 @@ function render(dt){
   }
   if (mode === 'talk') drawTalkChars();
   if (mode === 'battle' && G) drawHUD();
-  if (mode === 'battle' && G && AIM) drawAim(camX);
 }
 
 function updateUI(){
@@ -4075,7 +4085,7 @@ function attachTip(el, fn){
   let timer = null;
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return;
-    timer = setTimeout(() => { if (AIM) return; showTip(el, fn()); lpUntil = performance.now() + 100000; }, 380);
+    timer = setTimeout(() => { showTip(el, fn()); lpUntil = performance.now() + 100000; }, 380);
   });
   const end = () => { clearTimeout(timer); timer = null; if (tipEl.classList.contains('on') && lpUntil > performance.now()){ hideTip(); lpUntil = performance.now() + 350; } };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
@@ -4091,7 +4101,7 @@ let tipAuto = null;
 new MutationObserver(() => { clearTimeout(tipAuto); if (tipEl.classList.contains('on') && !lpBlock()) tipAuto = setTimeout(hideTip, 3000); }).observe(tipEl, { attributes:true, attributeFilter:['class'] });
 const pct = v => Math.round(v*100);
 attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들<br>체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>햇빛 ${WATER_SUN} · 다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
-attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>버튼을 <em>새총처럼 뒤로 당겼다 놓으면</em> 날아가요<br>많이 당길수록 멀리 · 가운데 맞으면 정통 1.3배<br>범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>햇빛 ${COMPOST_SUN} · 다시 쓰기까지 ${compostCd()}초 · W: 앞으로 짧게</small>`);
+attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져요<br>범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>햇빛 ${COMPOST_SUN} · 다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
 attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +2/초<br>햇빛 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
 attachTip($('sk_speed'), () => `<b>▶▶ 2배속</b>게임 속도를 두 배로 빠르게<small>한 번 더 누르면 원래대로</small>`);
 attachTip($('sk_pause'), () => `<b>Ⅱ 일시정지</b>잠깐 멈추고 메뉴 열기<small>단축키 P</small>`);
@@ -4128,79 +4138,6 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a') keys.left = false; if (k === 'arrowright' || k === 'd') keys.right = false; });
 window.addEventListener('blur', () => { keys.left = keys.right = false; });
 let tapX = null;
-// ===== 퇴비 폭탄 새총 조준 =====
-let AIM = null;
-function aimState(){
-  if (!AIM) return null;
-  const dist = Math.hypot(AIM.dx, AIM.dy), maxPull = Math.min(140, innerWidth*0.33);
-  const p = clamp((dist - 18) / (maxPull - 18), 0, 1);
-  const dir = Math.abs(AIM.dx) < 6 ? G.hero.face : (AIM.dx > 0 ? -1 : 1);   // 당긴 반대쪽으로
-  return { p, dir, ok: dist >= 18 };
-}
-(function(){
-  const btn = $('sk_compost');
-  btn.addEventListener('pointerdown', e => {
-    if (mode !== 'battle' || !G || G.state !== 'play') return;
-    e.preventDefault();
-    if (!canCompost()){ SFX.play('click'); return; }
-    hideTip();
-    AIM = { x0:e.clientX, y0:e.clientY, dx:0, dy:0, id:e.pointerId };
-    btn.setPointerCapture && btn.setPointerCapture(e.pointerId);
-    btn.classList.add('aiming');
-  });
-  btn.addEventListener('pointermove', e => { if (!AIM || e.pointerId !== AIM.id) return; AIM.dx = e.clientX - AIM.x0; AIM.dy = e.clientY - AIM.y0; });
-  const release = (e, cancel) => {
-    if (!AIM || (e && e.pointerId !== AIM.id)) return;
-    const st = aimState(); AIM = null; btn.classList.remove('aiming');
-    if (cancel || !G || G.state !== 'play') return;
-    if (!st.ok){ text(G.hero.x, GROUND - 130, '버튼을 뒤로 당겼다 놓아요!', '#fff2b0', 18); return; }
-    useCompost(bombShot(st.p, st.dir));
-  };
-  btn.addEventListener('pointerup', e => release(e, false));
-  btn.addEventListener('pointercancel', e => release(e, true));
-})();
-function drawAim(camX){
-  const st = aimState(); if (!st || G.hero.dead > 0) return;
-  const sh = bombShot(st.p, st.dir), N = 18;
-  ctx.save();
-  // 떨어질 자리: 폭발 범위와 들어갈 적 수
-  const lx = sh.tx - camX, hitN = G.enemies.filter(e => !e.hidden && Math.abs(e.x - sh.tx) <= BOMB_R).length;
-  ctx.globalAlpha = st.ok ? 1 : 0.4;
-  ctx.fillStyle = 'rgba(255,90,60,.18)'; ctx.beginPath(); ctx.ellipse(lx, GROUND + 8, BOMB_R, 16, 0, 0, Math.PI*2); ctx.fill();
-  ctx.setLineDash([8,6]); ctx.lineWidth = 3; ctx.strokeStyle = '#ff6a4a'; ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(255,230,90,.35)'; ctx.beginPath(); ctx.ellipse(lx, GROUND + 8, 45, 7, 0, 0, Math.PI*2); ctx.fill();
-  // 포물선 점선
-  for (let i=1;i<N;i++){
-    const k = i/N, x = lerp(sh.sx, sh.tx, k) - camX, y = lerp(sh.sy, sh.ty, k) - Math.sin(k*Math.PI)*sh.arc;
-    const r = 3.4 - k*1.2;
-    ctx.fillStyle = '#2a1c14'; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
-  }
-  if (hitN > 0){
-    ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    ctx.lineWidth = 5; ctx.strokeStyle = '#2a1c14'; ctx.strokeText(`×${hitN}`, lx, GROUND - 22); ctx.fillStyle = '#ffe066'; ctx.fillText(`×${hitN}`, lx, GROUND - 22);
-  }
-  // 힘 게이지 (보리 머리 위)
-  const hx = G.hero.x - camX, hy = G.hero.y - 120;
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#2a1c14'; ctx.fillRect(hx - 26, hy, 52, 8);
-  ctx.fillStyle = st.p > 0.85 ? '#ff7a4a' : '#ffd84a'; ctx.fillRect(hx - 25, hy + 1, Math.round(50*st.p), 6);
-  ctx.restore();
-  // 새총 고무줄: 보리 손에서 당긴 방향으로 (화면 위 버튼과 상관없이 보리 옆에 보임)
-  const ax = G.hero.x - camX + st.dir*34, ay = G.hero.y - 46;
-  const len = Math.hypot(AIM.dx, AIM.dy) || 1, pull = 10 + 26*st.p;
-  const fx2 = ax + (AIM.dx/len)*pull*(st.ok ? 1 : 0.3), fy2 = ay + (AIM.dy/len)*pull*(st.ok ? 1 : 0.3);
-  ctx.save(); ctx.lineCap = 'round';
-  // 새총 자루
-  ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(ax, ay + 22); ctx.lineTo(ax, ay + 6); ctx.lineTo(ax - 9, ay - 8); ctx.moveTo(ax, ay + 6); ctx.lineTo(ax + 9, ay - 8); ctx.stroke();
-  ctx.strokeStyle = '#a8682a'; ctx.lineWidth = 3; ctx.stroke();
-  // 고무줄 + 폭탄
-  ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ax - 9, ay - 8); ctx.lineTo(fx2, fy2); ctx.lineTo(ax + 9, ay - 8); ctx.stroke();
-  ctx.strokeStyle = '#ff8a5a'; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.fillStyle = '#9a6a3a'; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(fx2, fy2, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#5cbf48'; ctx.beginPath(); ctx.ellipse(fx2 - 3, fy2 - 9, 4, 2.5, -0.5, 0, Math.PI*2); ctx.fill();
-  ctx.restore();
-}
 function canvasX(e){ const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; }
 cv.addEventListener('pointerdown', e => { if (mode !== 'battle' || !G) return; tapX = canvasX(e); cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (tapX !== null) tapX = canvasX(e); });
@@ -4216,7 +4153,7 @@ function holdBtn(id, dir){
   ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => keys[dir] = false));
 }
 holdBtn('mvL','left'); holdBtn('mvR','right');
-$('sk_water').onclick = () => { if (!lpBlock()) useWater(); }; $('sk_compost').onclick = e => { e.preventDefault(); }; $('sk_sun').onclick = () => { if (!lpBlock()) upgradeSun(); };
+$('sk_water').onclick = () => { if (!lpBlock()) useWater(); }; $('sk_compost').onclick = () => { if (!lpBlock()) useCompost(); }; $('sk_sun').onclick = () => { if (!lpBlock()) upgradeSun(); };
 $('sk_speed').onclick = () => { if (lpBlock()) return; speed = speed === 1 ? 2 : 1; $('sk_speed').classList.toggle('on', speed > 1); };
 $('sk_pause').onclick = () => { if (!lpBlock()) togglePause(); };
 function togglePause(){
@@ -4225,6 +4162,7 @@ function togglePause(){
   else if (G.state === 'pause'){ G.state = 'play'; show('pause', false); }
 }
 $('pResume').onclick = togglePause;
+$('pTips').onclick = () => { SAVE.tips = {}; persist(); $('pTips').textContent = '설명이 다시 나와요 ✓'; };
 $('pRetry').onclick = () => { show('pause', false); startBattle(G.si); };
 $('pMap').onclick = () => { show('pause', false); G = null; toMap(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.state === 'play' && mode === 'battle') togglePause(); });
@@ -4256,12 +4194,113 @@ window.addEventListener('resize', fitPortrait);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitPortrait);
 setInterval(fitPortrait, 400);
 
+
+// ===================== 처음 하는 사람을 위한 설명 (코치) =====================
+// info: 게임을 멈추고 설명 → "알겠어요" / wait: 게임은 흘러가고, 해 보라는 안내만 (조건이 되면 넘어감)
+const tipsSeen = () => (SAVE.tips = SAVE.tips || {});
+function cvRect(x, y, w, h){ const r = cv.getBoundingClientRect(), k = r.width / W; return { left:r.left + x*k, top:r.top + y*k, width:w*k, height:h*k }; }
+function elRect(sel){ const e = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { left:r.left, top:r.top, width:r.width, height:r.height }; }
+function unionRect(a, b){ if (!a) return b; if (!b) return a; const l = Math.min(a.left,b.left), t = Math.min(a.top,b.top); return { left:l, top:t, width:Math.max(a.left+a.width,b.left+b.width)-l, height:Math.max(a.top+a.height,b.top+b.height)-t }; }
+const worldRect = (x, y, w, h) => cvRect(x - G.camX, y, w, h);
+const HUD_HALF = () => PORTRAIT ? (W - 24)/2 : 262;
+const TG = {
+  nestHud: () => cvRect(PORTRAIT ? 16 + HUD_HALF() : W - 272, 8, HUD_HALF(), 64),
+  sunHud:  () => cvRect(8, 76, HUD_HALF(), 40),
+  card: i => () => elRect(document.querySelectorAll('#cards .card')[i]),
+  hero:    () => worldRect(G.hero.x - 40, G.hero.y - 110, 80, 120),
+  aura:    () => worldRect(G.hero.x - HERO_BASE.aura, G.hero.y - 110, HERO_BASE.aura*2, 140),
+  skills:  () => unionRect(elRect('#sk_water'), elRect('#sk_compost')),
+  sunBtn:  () => elRect('#sk_sun'),
+  moveBtns:() => PORTRAIT ? unionRect(elRect('#mvL'), elRect('#mvR')) : elRect('#mvR') || TG.hero(),
+  nav: k => () => elRect(`#navbar [data-nav=${k}]`),
+};
+function coachShow(o){
+  coachClose(true);
+  COACH = o; COACH_HOLD = !o.wait && mode === 'battle';
+  const el = $('coach');
+  el.className = 'on ' + (o.wait ? 'wait' : 'info');
+  $('coachTitle').innerHTML = o.title; $('coachBody').innerHTML = o.body;
+  $('coachBtn').style.display = o.wait ? 'none' : '';
+  $('coachHint').style.display = o.wait ? '' : 'none';
+  $('coachHint').innerHTML = o.hint || '👆 직접 해 보세요';
+  SFX.play('click');
+  coachPlace();
+}
+function coachClose(silent){
+  if (!COACH) return;
+  const done = COACH.done; COACH = null; COACH_HOLD = false; $('coach').className = '';
+  if (!silent && done) done();
+}
+$('coachBtn').onclick = () => coachClose(false);
+function coachPlace(){
+  if (!COACH) return;
+  const ring = $('coachRing'), box = $('coachBox');
+  let r = null; try { r = COACH.target ? COACH.target() : null; } catch(e){ r = null; }
+  const vw = innerWidth, vh = (window.visualViewport ? visualViewport.height : innerHeight);
+  if (r){
+    const pad = 6;
+    ring.style.display = ''; ring.style.left = (r.left - pad) + 'px'; ring.style.top = (r.top - pad) + 'px';
+    ring.style.width = (r.width + pad*2) + 'px'; ring.style.height = (r.height + pad*2) + 'px';
+  } else ring.style.display = 'none';
+  const bw = Math.min(360, vw - 20); box.style.width = bw + 'px';
+  const bh = box.offsetHeight || 140;
+  let top;
+  if (!r) top = vh*0.32;
+  else if (r.top + r.height/2 > vh*0.5) top = Math.max(8, r.top - bh - 16);
+  else top = Math.min(vh - bh - 8, r.top + r.height + 16);
+  let left = r ? r.left + r.width/2 - bw/2 : vw/2 - bw/2;
+  box.style.left = Math.max(10, Math.min(vw - bw - 10, left)) + 'px'; box.style.top = top + 'px';
+}
+// 한 번만 보여 주는 설명
+function tipOnce(key, o){
+  const seen = tipsSeen(); if (seen[key] || COACH) return false;
+  seen[key] = 1; persist(); coachShow(o); return true;
+}
+const PC_KEYS = !PORTRAIT;
+// ---- 1스테이지: 하나씩 차근차근 ----
+const S1 = [
+  { when: () => G.time >= 2.6, title:'목표', target: TG.nestHud,
+    body:'오른쪽 끝 <b>잡초 둥지</b>를 부수면 <b>승리!</b><br>왼쪽 <b>할머니 헛간</b>이 부서지면 패배예요.<br>둘의 체력은 여기서 볼 수 있어요.' },
+  { title:'햇빛', target: TG.sunHud,
+    body:'이 노란 게이지가 <b>햇빛</b>이에요.<br>저절로 차오르고, 해충을 잡으면 더 들어와요.<br>채소 친구를 부르거나 스킬을 쓸 때 써요.' },
+  { title:'채소 친구 부르기', target: TG.card(0), wait: () => G.allies.length >= 1,
+    body:`<b>새싹콩 카드</b>를 눌러 불러 보세요!<br>카드의 숫자는 필요한 햇빛이에요.${PC_KEYS ? '<br><small>키보드 숫자 1로도 돼요</small>' : ''}` },
+  { title:'보리 움직이기', target: TG.moveBtns, wait: () => G.hero.x >= 520,
+    body:`보리를 앞으로 보내 보세요!<br>${PORTRAIT ? '▶ 버튼이나, 가고 싶은 쪽 <b>화면을 누르고 있으면</b> 걸어가요.' : '▶ 버튼, 키보드 <b>A · D</b>, 또는 화면을 누르고 있으면 걸어가요.'}` },
+  { title:'보리의 응원', target: TG.aura,
+    body:'보리 발밑의 <b>노란 바닥</b> 안에 있는 친구는<br>공격력이 <b>1.4배</b>가 돼요!<br>보리는 친구들 곁에 두는 게 좋아요.' },
+  { when: () => G.enemies.some(e => !e.hidden && e.x < G.camX + W - 40), title:'해충 등장!', target: () => { const e = G.enemies.find(e => !e.hidden && e.x < G.camX + W - 40); return e ? worldRect(e.x - 34, e.y - 70, 68, 76) : null; },
+    body:'채소 친구들은 알아서 앞으로 가서 싸워요.<br>계속 불러서 줄을 세워 주세요.<br>카드 오른쪽 아래 <b>×숫자</b>는 지금 살아 있는 수예요.' },
+  { when: () => G.sun >= unitCost('carrot'), title:'당근 창병', target: TG.card(1), wait: () => G.allies.some(a => a.kind === 'carrot'),
+    body:'<b>당근 창병</b>은 긴 창으로<br>앞 친구 너머의 적을 찔러요. 불러 보세요!' },
+  { when: () => G.time - G.coachT >= 5, title:'스킬 두 가지', target: TG.skills,
+    body:'<b>회복</b>: 보리 주변 친구들의 체력을 채워요.<br><b>폭탄</b>: 보리 앞쪽으로 퇴비 폭탄을 던져 적 무리를 날려요.<br>둘 다 햇빛을 쓰고, 쓰고 나면 잠시 기다려야 해요.' },
+  { when: () => G.time - G.coachT >= 8 || G.sun >= 85, title:'햇빛+', target: TG.sunBtn,
+    body:'햇빛이 넉넉할 때 <b>햇빛+</b>를 누르면<br>햇빛이 더 빨리 차요.<br>단계가 오를수록 비싸지니 타이밍을 골라요.' },
+  { when: () => G.time - G.coachT >= 6, title:'이제 둥지로!', target: TG.nestHud,
+    body:'친구들을 계속 불러 잡초 둥지까지 밀고 가요.<br><b>빨리 깰수록 별을 많이</b> 받아요.<br>★★★를 처음 받으면 강화용 <b>씨앗</b>이 생겨요!' },
+];
+function coachTick(){
+  if (COACH){ coachPlace(); if (COACH.wait && G && COACH.wait()){ coachClose(false); } return; }
+  if (mode === 'battle' && G && G.state === 'play' && G.si === 0 && !tipsSeen().s1done){
+    const i = G.s1 || 0, st = S1[i];
+    if (st && (!st.when || st.when())){
+      coachShow({ ...st, done: () => { G.s1 = i + 1; G.coachT = G.time; if (G.s1 >= S1.length){ tipsSeen().s1done = 1; persist(); } } });
+    }
+  }
+  if (mode === 'map'){
+    if (SAVE.seeds > 0) tipOnce('seed', { title:'씨앗이 생겼어요!', target: TG.nav('shop'), body:'★★★를 처음 받으면 <b>씨앗</b>이 1개 생겨요.<br>아래 <b>강화 트리</b>에서 채소를 한 칸씩 강하게 만들 수 있어요.' });
+    else if (SAVE.gold > 0) tipOnce('gold', { title:'황금 씨앗!', target: TG.nav('shop'), body:'보스를 처음 이기면 <b>황금 씨앗</b>이 생겨요.<br>강화 트리에서 채소의 <b>특성</b>(특수 능력)을 고르거나,<br>마지막엔 <b>각성</b>에 써요.' });
+  }
+}
+
 // ---------- 루프 ----------
 let last = performance.now();
 function loop(now){
   const raw = Math.min(0.05, (now - last)/1000); last = now;
   T += raw;
-  if (mode === 'battle' && G && G.state === 'play'){ tapSteer(); const n = speed; for (let i=0;i<n;i++) update(AIM ? raw*0.35 : raw); }
+  if (mode === 'battle' && G && G.state === 'play'){ tapSteer(); const n = speed; if (!COACH_HOLD) for (let i=0;i<n;i++) update(raw); }
+  coachTick();
   render(raw); updateUI();
   requestAnimationFrame(loop);
 }
