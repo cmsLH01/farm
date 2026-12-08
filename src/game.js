@@ -2,7 +2,14 @@
 (() => {
 // 세로 휴대폰이면 세로 화면 구성
 const PORTRAIT = window.matchMedia && matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
-const W = PORTRAIT ? 540 : 960, H = PORTRAIT ? 639 : 480, WORLD = 2600, GROUND = H - 76;
+// 세로 화면 높이: 화면 폭을 꽉 채우고, 세로 공간이 부족한 기기(아이폰 사파리 등)는 하늘을 줄임
+const PORTRAIT_H = (() => {
+  if (!PORTRAIT) return 480;
+  const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight), vw = window.innerWidth;
+  const avail = vh - 219 - 8 - 24, scale = (vw - 12) / 540;
+  return Math.max(500, Math.min(639, Math.floor(avail / scale)));
+})();
+const W = PORTRAIT ? 540 : 960, H = PORTRAIT ? PORTRAIT_H : 480, WORLD = 2600, GROUND = H - 76;
 BG.setSize(W, H);
 document.documentElement.classList.toggle('portrait', PORTRAIT);
 const FONT = '"Galmuri11","Galmuri9","Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -2228,6 +2235,7 @@ function fitPortrait(){
   stage.style.width = w + 'px'; stage.style.margin = '0 auto';
   const ch = w * H / W;
   document.documentElement.style.setProperty('--ch', ch + 'px');
+  document.documentElement.style.setProperty('--cs', String(w / W));
 }
 window.addEventListener('resize', fitPortrait);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitPortrait);
