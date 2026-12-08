@@ -620,7 +620,7 @@ function spawnAlly(k){
   G.sun -= cost; G.cds[k] = unitCd(k);
   const u = newUnit(1, k, d, G.barn.x + 50);
   const tr = treeOf(k);
-  u.tr = tr.trait; u.awake = tr.awake;
+  u.tr = tr.trait; u.awake = tr.awake; u.bornT = G.time;
   if (u.tr === 'A' && k === 'potato') u.taunt = true;
   if (u.tr === 'A' && k === 'sprout') for (let i=0;i<4;i++) fx({ type:'puff', x:u.x + rand(-14,14), y:u.y - rand(10,40), dur:0.6, col:'#a8e070' });
   if (u.tr === 'B' && k === 'potato') u.thorns = true;
@@ -1229,11 +1229,11 @@ function drawUnit(u, camX){
   const sw = spr.width*PS*0.32;
   ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(x - sw, y - 3, sw*2, 6);
   if (u.buff){ ctx.fillStyle = 'rgba(255,220,90,.55)'; ctx.fillRect(x - sw*0.8, y - 3, sw*1.6, 3); }
-  if (u.pw > 0){ // 시금치: 힘이 쌓일수록 붉게 달아오름
-    const mx = u.tr === 'A' ? 8 : 5, a = 0.12 + 0.38*(u.pw/mx)*(0.8 + 0.2*Math.sin(T*10));
+  if (u.pw >= 2){ // 시금치: 힘이 쌓일수록 붉게 달아오름 (옅게)
+    const mx = u.tr === 'A' ? 8 : 5, a = 0.06 + 0.2*(u.pw/mx)*(0.8 + 0.2*Math.sin(T*10));
     ctx.globalAlpha = a; ctx.fillStyle = '#ff4a2a';
     const bw = spr.width*PS*0.7, bh = spr.height*PS*0.8;
-    ctx.fillRect(snap(x - bw/2), snap(y - bh), snap(bw), snap(bh)); ctx.fillRect(snap(x - bw/2 - PS*2), snap(y - bh*0.8), snap(bw + PS*4), snap(bh*0.6));
+    ctx.fillRect(snap(x - bw*0.4), snap(y - bh*0.85), snap(bw*0.8), snap(bh*0.75));
     ctx.globalAlpha = 1;
     if (u.pw >= mx && Math.random() < 0.15) fx({ type:'puff', x:u.x + rand(-10,10), y:u.y - spr.height*PS*0.9, dur:0.6, col:'#ffd0c0' });
   }
@@ -1276,11 +1276,13 @@ function drawUnit(u, camX){
   if (u.buff && Math.sin(T*6 + u.seed) > 0.85){ ctx.fillStyle = '#fff6a0'; ctx.fillRect(snap(x + rand(-14,14)), snap(u._top + 10), PS, PS); }
 }
 // 겹쳐 그리는 HP 바 (본 화면 해상도)
-function drawTraitBadge(u, camX){   // 특성을 찍은 채소 머리 위 작은 A/B 마크
+function drawTraitBadge(u, camX){   // 특성을 찍은 채소 머리 위 작은 A/B 마크 (소환 직후 2.5초만)
+  const age = G.time - (u.bornT ?? -99); if (age > 2.5) return;
   const x = Math.round(u.x - camX) + 14, y = Math.round(u._top) - 4; if (x < -20 || x > W + 20) return;
+  ctx.globalAlpha = age > 1.8 ? (2.5 - age)/0.7 : 1;
   ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 7, y - 7, 14, 14);
   ctx.fillStyle = u.tr === 'A' ? '#8ad0ff' : '#ffb060'; ctx.fillRect(x - 5, y - 5, 10, 10);
-  ctx.fillStyle = '#2a1c14'; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(u.tr, x, y + 1); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#2a1c14'; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(u.tr, x, y + 1); ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
 }
 function drawUnitBar(u, camX){
   if (u.isHero || u.boss || u.hidden || u.hp >= u.maxHp || u._top === undefined) return;
