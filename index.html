@@ -2869,6 +2869,35 @@ function stepGoal(dt){
   }
   if (!G.surged && goalProg() >= 0.5) startSurge();
 }
+// 수확 재료 위치 알려 주기: 화면 안이면 위에 통통 튀는 화살표, 밖이면 가장자리 화살표 + 거리
+function drawItemArrows(camX){
+  if (!G.goal || G.goal.type !== 'harvest' || !G.items.length || G.state !== 'play') return;
+  const bob = Math.sin(T*7)*6, topY = PORTRAIT ? 290 : 150;
+  ctx.save(); ctx.lineJoin = 'round';
+  const tri = (x, y, dir) => {   // dir: 0=아래, 1=오른쪽, -1=왼쪽
+    ctx.beginPath();
+    if (dir === 0){ ctx.moveTo(x - 14, y - 16); ctx.lineTo(x + 14, y - 16); ctx.lineTo(x, y); }
+    else { ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.lineTo(x + 18*dir, y); }
+    ctx.closePath(); ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 4; ctx.stroke(); ctx.fill();
+  };
+  for (const it of G.items){
+    const x = it.x - camX;
+    if (x > 20 && x < W - 20){
+      const y = GROUND - 44 - Math.abs(Math.sin(it.t*3))*8 + bob;
+      tri(x, y, 0);
+      // 바닥 동그라미
+      ctx.globalAlpha = 0.45 + Math.sin(T*6)*0.2; ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(x, GROUND + 6, 30, 8, 0, 0, Math.PI*2); ctx.stroke(); ctx.globalAlpha = 1;
+    } else {
+      const dir = x < 0 ? -1 : 1, ex = dir > 0 ? W - 30 + bob*0.5 : 30 - bob*0.5, dist = Math.round(Math.abs(it.x - G.hero.x) / 10);
+      ctx.fillStyle = 'rgba(42,28,20,.75)'; ctx.beginPath(); ctx.roundRect(dir > 0 ? W - 104 : 8, topY - 22, 96, 44, 10); ctx.fill();
+      tri(ex, topY, dir);
+      ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e0';
+      ctx.fillText(G.goal.item, dir > 0 ? W - 64 : 64, topY - 3); ctx.fillStyle = '#ffe066'; ctx.fillText(`${dist}m`, dir > 0 ? W - 64 : 64, topY + 14);
+    }
+  }
+  ctx.restore();
+}
 function drawGoalItems(camX){
   if (!G.goal || G.goal.type !== 'harvest') return;
   for (const it of G.items){
@@ -4052,6 +4081,7 @@ function render(dt){
     for (const u of G.allies.concat(G.enemies)) drawUnitBar(u, camX);
     for (const u of G.allies) if (u.tr && u._top !== undefined) drawTraitBadge(u, camX);
     for (const f of G.fx) drawFx(f, camX, true);
+    drawItemArrows(camX);
   }
   if (mode === 'talk') drawTalkChars();
   if (mode === 'battle' && G) drawHUD();
