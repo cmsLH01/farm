@@ -786,7 +786,7 @@ function heroTarget(){
 }
 // ---------- 스테이지 목표 변형: 수확·호위·버티기·제한 ----------
 const GOAL_NAME = { harvest:'수확', escort:'호위', survive:'버티기', limit:'제한' };
-const CART_DEF = { name:'재료 수레', art:'cart', hp:720, atk:0, range:0, speed:24, rate:99, scale:1, ad:0.3 };
+const CART_DEF = { name:'재료 수레', art:'cart', hp:950, atk:0, range:0, speed:24, rate:99, scale:1, ad:0.3 };
 const goalShield = () => { const g = G.st.goal; return !!g && g.type !== 'limit'; };
 function nestShielded(){ return (G.st.boss && G.bossSpawned && !G.bossDead) || goalShield(); }
 function initGoal(){
@@ -939,8 +939,12 @@ function stepUnit(u, dt){
   u.flash -= dt;
   if (u.isCart){
     // 앞에 적이 있거나, 지켜줄 아군이 앞에 없으면 멈춤 (혼자 돌진 금지)
-    const guard = G.allies.some(a => a !== u && a.hp > 0 && a.x > u.x + 20) || (G.hero.dead <= 0 && G.hero.x > u.x + 20);
-    const block = !guard || G.enemies.some(f => f.hp > 0 && !f.hidden && f.x > u.x - 10 && f.x - u.x < 80);
+    // 호위: 수레 바로 앞(30~220px)에 채소 친구가 있어야 함 (보리 혼자나 멀리 있는 친구는 안 됨)
+    const guard = G.allies.some(a => a !== u && !a.isCart && a.hp > 0 && a.x > u.x + 30 && a.x - u.x < 220);
+    const foe = G.enemies.some(f => f.hp > 0 && !f.hidden && f.x > u.x - 10 && f.x - u.x < 80);
+    const block = !guard || foe;
+    u.waitMsg = (u.waitMsg || 0) - dt;
+    if (!guard && !foe && u.waitMsg <= 0){ u.waitMsg = 4; text(u.x, u.y - 96, '앞에서 지켜 줄 친구가 필요해요!', '#fff2b0', 16); }
     u.moving = !block; if (!block) u.x += d.speed * dt; u.w = (u.w||0) + (block ? 0 : dt*6);
     return;
   }
@@ -2228,7 +2232,7 @@ const PC_KEYS = !PORTRAIT;
 // ---- 목표 스테이지: 스테이지마다 클리어 방법 ----
 function goalHow(g){
   if (g.type === 'harvest') return `<b>${g.item}</b>가 들판에 <b>하나씩</b> 떨어져요. (반짝이는 게 보여요)<br>① 보리를 그 위로 데려가서<br>② <b>잠깐 서 있으면</b> 초록 게이지가 차고 주워져요.<br><b>${g.n}개</b> 모으면 승리! 둥지는 안 부숴도 돼요.<br><small>멀리 떨어진 건 친구들을 먼저 보내 길을 열어 주세요.</small>`;
-  if (g.type === 'escort') return `헛간에서 <b>${g.what} 수레</b>가 출발해요.<br>수레는 <b>앞에 친구가 있을 때만</b> 굴러가고, 적이 막으면 멈춰요.<br>수레가 둥지 앞까지 가면 승리, <b>부서지면 패배!</b><br><small>회복 스킬로 수레도 고칠 수 있어요.</small>`;
+  if (g.type === 'escort') return `헛간에서 <b>${g.what} 수레</b>가 출발해요.<br>수레는 <b>바로 앞에 채소 친구가 있을 때만</b> 굴러가요.<br>보리 혼자거나 친구가 멀리 앞서 가면 멈추고, 적이 막아도 멈춰요.<br>수레가 둥지 앞까지 가면 승리, <b>부서지면 패배!</b><br><small>회복 스킬로 수레도 고칠 수 있어요.</small>`;
   if (g.type === 'survive') return `<b>${Math.round(g.t/60)}분</b> 동안 헛간을 지키면 승리!<br>둥지는 방벽에 막혀 부술 수 없어요.<br>감자 방패병을 앞에 세워 버티세요.<br><small>별: 끝날 때 헛간 체력 70% 이상 ★★★, 40% 이상 ★★</small>`;
   if (g.nosun) return `이번엔 <b>햇빛+를 쓸 수 없어요.</b><br>기본 햇빛만으로 둥지를 부숴야 해요.<br>싼 친구를 아껴 쓰고, 적을 잡아 햇빛을 모으세요.`;
   if (g.party) return `이번엔 <b>${g.party}명만</b> 데리고 가요.<br>나머지 카드 칸은 막혀 있어요.<br>시작 띠의 적 병과를 보고 유리한 친구를 고르세요.`;
