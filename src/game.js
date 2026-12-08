@@ -364,7 +364,7 @@ function renderShop(){
     const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
     if (k === 'eq'){ const keep = SAVE.equip; SAVE.equip = {}; b.appendChild(iconCanvas('hero', 40, '#fff0c8')); SAVE.equip = keep; b.title = '보리 장비'; }   // 늘 밀짚모자 얼굴
     else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리'; }
-    else { b.appendChild(iconCanvas(UNITS[k].art, 40)); b.title = UNITS[k].name; }
+    else { b.appendChild(iconCanvas(UNITS[k].art, 40, CARD_BG[k])); b.title = UNITS[k].name; const m = document.createElement('i'); m.className = 'tcls ci-' + CLS_OF[k]; b.appendChild(m); }
     b.onclick = () => { treeTab = k; renderShop(); };
     tabs.appendChild(b);
   }
@@ -377,7 +377,8 @@ function renderShop(){
   const btn = (label, ok, fn) => { const b2 = document.createElement('button'); b2.className = 'buy'; b2.innerHTML = label; b2.disabled = !ok; b2.onclick = fn; return b2; };
   // 1) 기본 강화
   const u0 = UPGRADES.find(u => u.key === k), cost = upCost(u0), max = lv >= 5;
-  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-d">체력·공격 +15%씩<br>Lv3에서 특성 · Lv5 + 특성 후 각성</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
+  const ck = CLS_OF[k];
+  const n1 = node('base', `<div class="tn-h">${d.name} · 기본 강화</div><div class="tn-cls">${ci(ck)} ${CLS[ck].name} · ${ci(BEATS[ck])} ${CLS[BEATS[ck]].name}에 강함 · ${ci(WEAK_TO(ck))} ${CLS[WEAK_TO(ck)].name}에 약함</div><div class="tn-d">체력·공격 +15%씩<br>Lv3에서 특성 · Lv5 + 특성 후 각성</div><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>`);
   n1.prepend(iconCanvas(d.art, 52));
   n1.appendChild(btn(max ? '최대' : `<span class="seedico"></span>${cost}`, !max && SAVE.seeds >= cost, () => ask(
     `${d.name} 강화할까요?`, `Lv.${lv} → Lv.${lv+1}<br>체력·공격 +15%<br><small>씨앗 ${cost}개를 써요 (남은 씨앗 ${SAVE.seeds}개)</small>`, '강화',
