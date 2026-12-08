@@ -792,7 +792,6 @@ function nestShielded(){ return (G.st.boss && G.bossSpawned && !G.bossDead) || g
 function initGoal(){
   const g = G.st.goal; G.goal = g || null; G.goalN = 0; G.items = []; G.itemsMade = 0; G.cart = null;
   if (!g) return;
-  setTimeout(() => tipOnce('goal_' + g.type, { title:`새 목표: ${GOAL_NAME[g.type]}`, target: () => cvRect(8, (PORTRAIT ? 228 : 64), W - 16, 40), body:({ harvest:'떨어지는 재료를 <b>보리가 잠깐 서 있어서</b> 주워요. 다 모으면 승리!', escort:'<b>재료 수레</b>를 둥지 앞까지 지켜요. 수레는 앞에 친구가 있어야 움직이고, 부서지면 패배예요.', survive:'정해진 시간 동안 <b>헛간을 지키면</b> 승리! 별은 헛간 체력이 많이 남을수록 많이 받아요.', limit:'이번엔 <b>제한</b>이 있어요. 시작 띠의 목표를 확인하세요!' })[g.type] + '<br><small>목표는 위쪽 목표 칸에 보여요</small>' }), 3200);
   if (g.type === 'escort'){
     const u = newUnit(1, 'cart', CART_DEF, G.barn.x + 90);
     u.isCart = true; u.hp = u.maxHp = CART_DEF.hp * (1 + G.si*0.05); u.cartGoods = g.goods || 'potato';
@@ -2127,7 +2126,7 @@ $('sk_speed').onclick = () => { if (lpBlock()) return; speed = speed === 1 ? 2 :
 $('sk_pause').onclick = () => { if (!lpBlock()) togglePause(); };
 function togglePause(){
   if (!G) return;
-  if (G.state === 'play'){ G.state = 'pause'; show('pause', true); }
+  if (G.state === 'play'){ G.state = 'pause'; $('pGoal').innerHTML = G.goal ? `<b>이번 목표: ${G.goal.desc}</b><br>${goalHow(G.goal)}` : ''; $('pGoal').style.display = G.goal ? '' : 'none'; show('pause', true); }
   else if (G.state === 'pause'){ G.state = 'play'; show('pause', false); }
 }
 $('pResume').onclick = togglePause;
@@ -2226,6 +2225,17 @@ function tipOnce(key, o){
   seen[key] = 1; persist(); coachShow(o); return true;
 }
 const PC_KEYS = !PORTRAIT;
+// ---- 목표 스테이지: 스테이지마다 클리어 방법 ----
+function goalHow(g){
+  if (g.type === 'harvest') return `<b>${g.item}</b>가 들판에 <b>하나씩</b> 떨어져요. (반짝이는 게 보여요)<br>① 보리를 그 위로 데려가서<br>② <b>잠깐 서 있으면</b> 초록 게이지가 차고 주워져요.<br><b>${g.n}개</b> 모으면 승리! 둥지는 안 부숴도 돼요.<br><small>멀리 떨어진 건 친구들을 먼저 보내 길을 열어 주세요.</small>`;
+  if (g.type === 'escort') return `헛간에서 <b>${g.what} 수레</b>가 출발해요.<br>수레는 <b>앞에 친구가 있을 때만</b> 굴러가고, 적이 막으면 멈춰요.<br>수레가 둥지 앞까지 가면 승리, <b>부서지면 패배!</b><br><small>회복 스킬로 수레도 고칠 수 있어요.</small>`;
+  if (g.type === 'survive') return `<b>${Math.round(g.t/60)}분</b> 동안 헛간을 지키면 승리!<br>둥지는 방벽에 막혀 부술 수 없어요.<br>감자 방패병을 앞에 세워 버티세요.<br><small>별: 끝날 때 헛간 체력 70% 이상 ★★★, 40% 이상 ★★</small>`;
+  if (g.nosun) return `이번엔 <b>햇빛+를 쓸 수 없어요.</b><br>기본 햇빛만으로 둥지를 부숴야 해요.<br>싼 친구를 아껴 쓰고, 적을 잡아 햇빛을 모으세요.`;
+  if (g.party) return `이번엔 <b>${g.party}명만</b> 데리고 가요.<br>나머지 카드 칸은 막혀 있어요.<br>시작 띠의 적 병과를 보고 유리한 친구를 고르세요.`;
+  return g.desc;
+}
+const goalPanelRect = () => cvRect(PORTRAIT ? 8 : W/2 - 200, PORTRAIT ? 228 : 64, PORTRAIT ? W - 16 : 400, 40);
+
 // ---- 1스테이지: 하나씩 차근차근 ----
 const S1 = [
   { when: () => G.time >= 2.6, title:'목표', target: TG.nestHud,
@@ -2256,6 +2266,19 @@ function coachTick(){
     if (st && (!st.when || st.when())){
       coachShow({ ...st, done: () => { G.s1 = i + 1; G.coachT = G.time; if (G.s1 >= S1.length){ tipsSeen().s1done = 1; persist(); } } });
     }
+  }
+  if (mode === 'battle' && G && G.state === 'play' && G.goal && G.time >= 1.2){
+    const g = G.goal, si = G.si;
+    if (tipOnce('gs' + si, { title:`이번 목표: ${GOAL_NAME[g.type]}`, target: goalPanelRect, body: goalHow(g) })) return;
+    // 수확: 처음 떨어진 재료를 직접 가리켜 줌
+    if (g.type === 'harvest' && G.items.length && G.goalN === 0){
+      const it = G.items[0];
+      tipOnce('gi' + si, { title:`${g.item} 발견!`, target: () => G.items.includes(it) ? worldRect(it.x - 30, GROUND - 60, 60, 66) : null,
+        wait: () => !G.items.includes(it) || G.goalN > 0, hint:'👆 보리를 이 위에 세워 두세요', body:`여기 떨어졌어요! 보리를 위에 세워 두면<br>초록 게이지가 차고 주워져요.` });
+    }
+    // 호위: 수레 위치를 한 번 보여 줌
+    if (g.type === 'escort' && G.cart && G.time >= 1.5) tipOnce('gc' + si, { title:'이게 수레예요', target: () => G.cart && G.cart.hp > 0 ? worldRect(G.cart.x - 40, G.cart.y - 80, 80, 86) : null,
+      body:'친구들을 불러 수레 <b>앞</b>에 세워 주세요.<br>그래야 수레가 앞으로 굴러가요.' });
   }
   if (mode === 'map'){
     if (SAVE.seeds > 0) tipOnce('seed', { title:'씨앗이 생겼어요!', target: TG.nav('shop'), body:'★★★를 처음 받으면 <b>씨앗</b>이 1개 생겨요.<br>아래 <b>강화 트리</b>에서 채소를 한 칸씩 강하게 만들 수 있어요.' });
