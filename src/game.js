@@ -122,7 +122,7 @@ function starTimes(si){
   return si < 10 ? [120, 180] : [150, 210];
 }
 const fmtT = s => `${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
-const SUN_UP_COST = [50,90,140,200,270];
+const SUN_UP_COST = [80,150,220,300,380];   // 처음에 모으기만 하면 선발대에 밀리도록 비싸게
 const KILL_REWARD_MUL = 0.5; // 처치 보상 배율
 const killReward = d => Math.max(1, Math.round(d.reward * KILL_REWARD_MUL));
 
@@ -131,9 +131,10 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:3, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, spinach:1, cucumber:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:3, seenPrologue:false, dex:{ e:{}, r:{}, d:{} }, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, spinach:1, cucumber:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
 SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
+SAVE.dex = SAVE.dex || { e:{}, r:{}, d:{} };   // 도감: 만난 적, 레어·유니크로 소환한 채소, 완성한 요리
 // 스킬 3종(회복·폭탄·햇빛+)은 강화 없음: 항상 기본 효과
 SAVE.lv.water = 1; SAVE.lv.compost = 1; SAVE.lv.sun = 1; SAVE.lv.hero = 1;
 for (const k of ['spinach','cucumber']) SAVE.lv[k] = SAVE.lv[k] || 1;
@@ -181,27 +182,27 @@ let G = null, TALK = null, speed = 1;
 const keys = { left:false, right:false };
 
 function show(id, on){ $(id).classList.toggle('on', on); }
-function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
+function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party','dex'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
 
 // ---------- 아이콘 ----------
-function iconCanvas(art, size=84, bg){
+function iconCanvas(art, size=84, bg, vk){
   const c = document.createElement('canvas'); c.width = size*2; c.height = size*2; c.style.width = size+'px'; c.style.height = size+'px';
   const x = c.getContext('2d'); x.scale(2,2);
-  drawIcon(x, art, size, bg);
+  drawIcon(x, art, size, bg, vk);
   return c;
 }
 // 아이콘: 캐릭터 얼굴 높이(그림 좌표)와 가로 보정
 const ICON_FACE = { hero:104, sprout:114, carrot:94, potato:108, corn:104, onion:116, pumpkin:118, spinach:112, cucumber:96 };
 const ICON_DX = { hero:1, carrot:0, cucumber:0 };
 const ICON_FIT = { hero:[0.92,104], spinach:[1.05,84], cucumber:[1.0,80], sprout:[1.25,86], carrot:[1.05,88], potato:[1.2,86], corn:[1.1,86], onion:[1.0,80], pumpkin:[0.85,74], granny:[0.92,98] };
-function drawIcon(x, art, size, bg){
+function drawIcon(x, art, size, bg, vk){
   const s = size/84;
   if (bg !== false){
     x.fillStyle = bg || '#ffe6b8'; x.fillRect(2,2,size-4,size-4);
     x.fillStyle = 'rgba(255,255,255,.45)'; x.fillRect(2,2,size-4,Math.round(size*0.35));
   }
   if (art === 'water' || art === 'compost' || art === 'sun'){ drawSkillIcon(x, art, size); return; }
-  const spr = sprite(art, 'i', 0);
+  const spr = sprite(art, 'i', 0, false, vk || null);
   x.save(); x.imageSmoothingEnabled = false;
   x.beginPath(); x.rect(2,2,size-4,size-4); x.clip();
   const fy = ICON_FACE[art];
@@ -210,6 +211,10 @@ function drawIcon(x, art, size, bg){
     const faceFromTop = (fy - 190)*V*K - spr.offY;
     const zs = Math.max(1, Math.round((size*0.95) / (125*V*K) * 2) / 2);
     x.drawImage(spr, Math.round(size/2 + spr.offX*zs - (ICON_DX[art]||0)*zs), Math.round(size*0.6 - faceFromTop*zs), spr.width*zs, spr.height*zs);
+  } else if (ENEMIES[art] || Object.values(ENEMIES).some(e => e.art === art)){   // 적: 몸 전체가 칸 안에
+    const tr = trimCanvas(spr);
+    const zs = Math.max(0.5, Math.floor(Math.min((size-10)/tr.width, (size-10)/tr.height) * 2) / 2);
+    x.drawImage(tr, Math.round((size - tr.width*zs)/2), Math.round((size - tr.height*zs)/2 + 1), tr.width*zs, tr.height*zs);
   } else {
     const zs = Math.max(1, Math.round((size*1.55) / spr.height * 2) / 2);
     x.drawImage(spr, Math.round(size/2 + spr.offX*zs), Math.round(size*0.08), spr.width*zs, spr.height*zs);
@@ -293,7 +298,7 @@ function toMap(){
       const b = document.createElement('button');
       b.className = 'node' + (locked ? ' locked' : '') + (st.boss ? ' boss' : '') + (si === SAVE.cleared ? ' next' : '');
       const stars = SAVE.stars[si] || 0;
-      b.innerHTML = `<span class="num">${si+1}</span><span class="nt">${locked ? '???' : st.title}</span><span class="stars">${[0,1,2].map(i=>`<i class="${i<stars?'on':''}">★</i>`).join('')}</span>${st.boss?'<span class="bosstag">BOSS</span>':''}`;
+      b.innerHTML = `<span class="num">${si+1}</span><span class="nt">${locked ? '???' : st.title}</span><span class="stars">${[0,1,2].map(i=>`<i class="${i<stars?'on':''}">★</i>`).join('')}</span>${st.boss?'<span class="bosstag">BOSS</span>':''}${st.goal?`<span class="bosstag goaltag">${GOAL_NAME[st.goal.type]}</span>`:''}`;
       b.disabled = locked;
       b.onclick = () => goStage(si);
       row.querySelector('.nodes').appendChild(b);
@@ -309,22 +314,29 @@ $('btnTitle').onclick = toTitle;
 function goStage(si){
   const st = STAGES[si];
   const go = () => startTalk(st.intro, st.time, () => startBattle(si), CHAPTERS[st.ch].name + ` · ${si+1}. ${st.title}`);
-  if (availUnits(si).length > 6) showParty(si, go); else go();
+  const cap = (st.goal && st.goal.party) || 6;
+  if (availUnits(si).length > cap) showParty(si, go, cap); else go();
 }
 // ---------- 출전 편성: 채소가 6명을 넘으면 6명 고르기 ----------
 const CARD_BG = { sprout:'#d8f5b8', carrot:'#ffe0c0', potato:'#f5ddb8', corn:'#fff2a8', onion:'#ecd8ff', pumpkin:'#ffd8b0', spinach:'#c8f0c0', cucumber:'#d0f4ff' };
 const availUnits = si => UNIT_ORDER.filter(k => UNLOCK_AT[k] <= Math.max(si, SAVE.cleared));
 function partyFor(si){
+  const cap = (STAGES[si].goal && STAGES[si].goal.party) || 6;
+  if (cap < 6){   // 출전 제한: 앞 cap명 + 금지 칸
+    const p = (SAVE.party || []).filter(k => availUnits(si).includes(k));
+    for (const k of availUnits(si)) if (p.length < cap && !p.includes(k)) p.push(k);
+    return [...p.slice(0, cap), ...Array(6 - cap).fill('ban')];
+  }
   const av = availUnits(si);
   if (av.length <= 6) return [...av, ...UNIT_ORDER.filter(k => !av.includes(k))].slice(0, 6);
   const p = (SAVE.party || []).filter(k => av.includes(k));
   for (const k of av) if (p.length < 6 && !p.includes(k)) p.push(k);
   return p.slice(0, 6);
 }
-function showParty(si, go){
+function showParty(si, go, cap = 6){
   hideAll(); mode = 'party';
   const st = STAGES[si], av = availUnits(si);
-  let pick = partyFor(si);
+  let pick = partyFor(si).filter(k => k !== 'ban').slice(0, cap);
   const ecl = [...new Set(Object.keys(st.pool).map(k => CLS_OF[k]).filter(Boolean))];
   $('ptTitle').textContent = `${si+1}. ${st.title}`;
   $('ptEnemy').innerHTML = `이번 적: ${ecl.map(c => ci(c) + CLS[c].name).join(' · ')}` +
@@ -337,14 +349,14 @@ function showParty(si, go){
       b.appendChild(iconCanvas(UNITS[k].art, 48, CARD_BG[k]));
       const t = document.createElement('span'); t.innerHTML = `${UNITS[k].name}<br>${ci(CLS_OF[k])} ${CLS[CLS_OF[k]].name}`; b.appendChild(t);
       if (on){ const n = document.createElement('i'); n.className = 'ptn'; n.textContent = pick.indexOf(k) + 1; b.appendChild(n); }
-      b.onclick = () => { if (on) pick = pick.filter(x => x !== k); else if (pick.length < 6) pick.push(k); draw(); };
+      b.onclick = () => { if (on) pick = pick.filter(x => x !== k); else if (pick.length < cap) pick.push(k); draw(); };
       el.appendChild(b);
     }
-    $('ptCount').textContent = `${pick.length} / 6`;
-    $('ptGo').disabled = pick.length !== 6;
+    $('ptCount').textContent = `${pick.length} / ${cap}`;
+    $('ptGo').disabled = pick.length !== cap;
   };
   draw();
-  $('ptGo').onclick = () => { if (pick.length !== 6) return; SAVE.party = pick.slice(); persist(); go(); };
+  $('ptGo').onclick = () => { if (pick.length !== cap) return; if (cap === 6) SAVE.party = pick.slice(); else SAVE.party = [...pick, ...(SAVE.party||[]).filter(k => !pick.includes(k))]; persist(); go(); };
   $('ptBack').onclick = toMap;
   show('party', true);
 }
@@ -489,6 +501,51 @@ function renderEquip(el){
   }
 }
 $('shopBack').onclick = toMap;
+// ---------- 도감 ----------
+const ENEMY_DESC = {
+  aphid:'떼로 몰려오는 작은 해충', hopper:'가장 빠른 도적', rat:'빠르고 힘센 도둑', magpie:'멀리서 도토리를 던짐',
+  ladybug:'멀리서 보라 구슬 마법', snail:'아주 느리고 단단함', beetle:'단단하고 범위 공격', frog:'앞줄을 폴짝 뛰어넘음',
+  mosquito:'피를 빨아 회복', strider:'물 위를 미끄러지며 활을 쏨',
+  mole:'땅속으로 숨었다 튀어나옴', crow:'까치 부대를 부름', bwpumpkin:'세뇌된 호박, 내려찍기', bwonion:'세뇌된 양파, 눈물비',
+  frogcap:'혀로 친구를 낚아챔', bwcucumber:'세뇌된 오이, 얼음 화살비',
+};
+let dexTab = 'e';
+function silhouette(cv){ const x = cv.getContext('2d'); x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(70,50,36,.45)'; x.fillRect(0,0,cv.width,cv.height); x.globalCompositeOperation = 'source-over'; }
+function toDex(){ hideAll(); mode = 'dex'; renderDex(); show('dex', true); }
+function renderDex(){
+  const el = $('dexList'); el.innerHTML = '';
+  const cell = (cv, name, sub, known) => { const c = document.createElement('div'); c.className = 'dexc' + (known ? '' : ' lock'); c.appendChild(cv);
+    const t = document.createElement('span'); t.innerHTML = known ? `<b>${name}</b>${sub ? '<br>' + sub : ''}` : '<b>???</b>'; c.appendChild(t); el.appendChild(c); };
+  let have = 0, all = 0;
+  if (dexTab === 'e'){
+    for (const k of Object.keys(ENEMIES)){
+      const d = ENEMIES[k], known = !!SAVE.dex.e[k]; all++; if (known) have++;
+      const cv = iconCanvas(d.art, 56, known ? (d.boss ? '#ffd8d0' : '#e8eef8') : false, d.tint || null);
+      if (!known) silhouette(cv);
+      cell(cv, d.name, `${CLS_OF[k] ? ci(CLS_OF[k]) + ' ' : ''}${d.boss ? '보스 · ' : ''}${ENEMY_DESC[k] || ''}`, known);
+    }
+  } else if (dexTab === 'r'){
+    for (const k of UNIT_ORDER) for (const vk of ['shiny','legend']){
+      const known = !!SAVE.dex.r[k + '_' + vk]; all++; if (known) have++;
+      const cv = iconCanvas(UNITS[k].art, 56, known ? (vk === 'legend' ? '#e8dcff' : '#fff0b0') : false, vk);
+      if (!known) silhouette(cv);
+      cell(cv, `${VARIANTS[vk].name} ${UNITS[k].name}`, `힘 ×${VARIANTS[vk].mul}`, known);
+    }
+  } else {
+    for (const key of Object.keys(DISHES)){
+      const D = DISHES[key], known = !!SAVE.dex.d[key]; all++; if (known) have++;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 112; cv.style.width = cv.style.height = '56px';
+      const x = cv.getContext('2d'); if (known){ x.fillStyle = '#fff4dc'; x.fillRect(0,0,112,112); } x.translate(56,84); x.scale(0.42,0.42); ART.drawDish(x, key);
+      if (!known) silhouette(cv);
+      cell(cv, D.name, `${D.round} 요리`, known);
+    }
+  }
+  $('dexCount').textContent = `${have} / ${all}`;
+  document.querySelectorAll('#dexTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === dexTab));
+}
+document.querySelectorAll('#dexTabs button').forEach(b => b.onclick = () => { dexTab = b.dataset.t; renderDex(); });
+$('btnDex').onclick = toDex;
+$('dexBack').onclick = toMap;
 $('shopReset').onclick = () => ask('강화를 초기화할까요?', '찍은 강화·특성·각성을 모두 되돌려요.<br>쓴 씨앗과 황금 씨앗은 전부 돌려받아요.', '초기화', () => { resetTree(); renderShop(); }, true);
 
 // ---------- 대화 ----------
@@ -572,11 +629,12 @@ function startBattle(si){
     barn:{ isBuilding:true, x:80, y:GROUND-40, hp:1000, maxHp:1000, flash:0 },
     nest:{ isBuilding:true, x:WORLD-90, y:GROUND-40, hp:st.nestHp, maxHp:st.nestHp, flash:0 },
     cds:{}, skill:{ water:0, compost:0 }, spawnT:2.5, rage:false, camX:0, shake:0, kills:0,
-    boss:null, bossSpawned:false, bossDead:false, state:'play', lostUnits:0, rare:{ shiny:0, legend:0 }, notices:[],
+    boss:null, bossSpawned:false, bossDead:false, state:'play', lostUnits:0, rare:{ shiny:0, legend:0 }, notices:[], items:[],
   };
   UNIT_ORDER.forEach(k => G.cds[k] = 0);
   const ecls = [...new Set(Object.keys(st.pool).map(k => CLS_OF[k]).filter(Boolean))].map(c => CLS[c].name).join(' · ');
-  G.banner = { text: `${si+1}. ${st.title}`, sub: `${CHAPTERS[st.ch].name}  |  적: ${ecls}`, t:0, dur:2.6 };
+  G.banner = { text: `${si+1}. ${st.title}`, sub: st.goal ? `목표: ${st.goal.desc}` : `${CHAPTERS[st.ch].name}  |  적: ${ecls}`, t:0, dur: st.goal ? 3.2 : 2.6 };
+  initGoal();
   buildCards();
   show('hud', true);
 }
@@ -594,6 +652,7 @@ function buildCards(){
   const el = $('cards'); el.innerHTML = '';
   G.party = partyFor(G.si);
   G.party.forEach((k, i) => {
+    if (k === 'ban'){ const b = document.createElement('button'); b.className = 'card locked banned'; b.innerHTML = '<b class="ban">🚫</b><span class="nm">출전 제한</span>'; el.appendChild(b); return; }
     const d = UNITS[k], locked = !unitAvail(k);
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
@@ -621,7 +680,7 @@ function buildCards(){
 
 function newUnit(side, k, def, x){
   const isA = side === 1;
-  const st = isA ? unitStats(k) : { hp: def.hp*G.st.mult, atk: def.atk*G.st.mult };
+  const st = isA && UNITS[k] ? unitStats(k) : isA ? { hp: def.hp, atk: def.atk } : { hp: def.hp*G.st.mult, atk: def.atk*G.st.mult };
   return { side, kind:k, def, x, y: GROUND + rand(-2,28), hp:st.hp, maxHp:st.hp, atk:st.atk, timer:0.3, a:0, hitDone:false, flash:0, walk:rand(0,6), moving:false, seed:rand(0,10), buff:false, rj: rand(0,16), born:0 };
 }
 function spawnAlly(k){
@@ -643,6 +702,7 @@ function spawnAlly(k){
     const v = VARIANTS[vk];
     u.var = vk; u.hp *= v.mul; u.maxHp *= v.mul; u.atk *= v.mul;
     G.rare[vk]++;
+    if (!SAVE.dex.r[k + '_' + vk]){ SAVE.dex.r[k + '_' + vk] = 1; persist(); }
     G.notices.push({ vk, text:`${v.name} ${d.name} 등장!`, sub:`힘 ×${v.mul}`, t:0, dur: vk === 'legend' ? 2.2 : 1.8 });
     SFX.play(vk === 'legend' ? 'win' : 'up');
     if (vk === 'legend') G.shake = 6;
@@ -652,6 +712,7 @@ function spawnAlly(k){
 }
 function spawnEnemy(k, x){
   const d = ENEMIES[k];
+  if (!SAVE.dex.e[k]){ SAVE.dex.e[k] = 1; persist(); }
   const u = newUnit(-1, k, d, x ?? G.nest.x - 50);
   if (d.boss){ u.boss = k; u.bt = 6; u.y = GROUND + 14; G.boss = u; }
   G.enemies.push(u);
@@ -708,7 +769,65 @@ function heroTarget(){
   if (!best && G.nest.x - h.x <= HERO_BASE.range + 60) best = G.nest;
   return best;
 }
-function nestShielded(){ return G.st.boss && G.bossSpawned && !G.bossDead; }
+// ---------- 스테이지 목표 변형: 수확·호위·버티기·제한 ----------
+const GOAL_NAME = { harvest:'수확', escort:'호위', survive:'버티기', limit:'제한' };
+const CART_DEF = { name:'재료 수레', art:'cart', hp:720, atk:0, range:0, speed:24, rate:99, scale:1, ad:0.3 };
+const goalShield = () => { const g = G.st.goal; return !!g && g.type !== 'limit'; };
+function nestShielded(){ return (G.st.boss && G.bossSpawned && !G.bossDead) || goalShield(); }
+function initGoal(){
+  const g = G.st.goal; G.goal = g || null; G.goalN = 0; G.items = []; G.itemsMade = 0; G.cart = null;
+  if (!g) return;
+  if (g.type === 'escort'){
+    const u = newUnit(1, 'cart', CART_DEF, G.barn.x + 90);
+    u.isCart = true; u.hp = u.maxHp = CART_DEF.hp * (1 + G.si*0.05); u.cartGoods = g.goods || 'potato';
+    G.allies.push(u); G.cart = u;
+  }
+}
+function goalProg(){
+  const g = G.goal; if (!g) return 0;
+  if (g.type === 'harvest') return G.goalN / g.n;
+  if (g.type === 'survive') return Math.min(1, G.time / g.t);
+  if (g.type === 'escort' && G.cart) return clamp((G.cart.x - G.barn.x - 90) / (G.nest.x - 150 - G.barn.x - 90), 0, 1);
+  return 0;
+}
+function stepGoal(dt){
+  const g = G.goal; if (!g || G.state !== 'play') return;
+  if (g.type === 'harvest'){
+    // 시간차로 하나씩 떨어짐 + 1.2초 동안 붙어 있어야 주움 (그냥 뛰어가서 줍기 방지)
+    G.itemsMade = G.itemsMade || 0;
+    while (G.items.length < 2 && G.itemsMade < g.n && G.time >= 8 + G.itemsMade*14){   // 앞쪽으로 갈수록 멀리 떨어짐
+      const i = G.itemsMade++, span = G.nest.x - 260 - (G.barn.x + 260);
+      G.items.push({ x: G.barn.x + 260 + span*(i + 0.3 + Math.random()*0.5)/g.n, t: Math.random()*6, p: 0 });
+      text(G.barn.x + 260 + span*(i + 0.55)/g.n, GROUND - 120, `${g.item}!`, '#fff2b0', 18);
+    }
+    const h = G.hero;
+    for (const it of G.items){ it.t += dt; const near = h.dead <= 0 && Math.abs(it.x - h.x) < 34; it.p = near ? it.p + dt : Math.max(0, it.p - dt*0.5); }
+    for (const it of G.items.slice()) if (it.p >= 1.2){
+      G.items.splice(G.items.indexOf(it), 1); G.goalN++; SFX.play('coin');
+      text(it.x, GROUND - 90, `${g.item} ${G.goalN}/${g.n}`, '#c8ff8a', 20);
+    }
+    if (G.goalN >= g.n) endBattle(true);
+  } else if (g.type === 'survive'){
+    if (G.time >= g.t) endBattle(true);
+  } else if (g.type === 'escort'){
+    if (!G.cart || G.cart.hp <= 0){ text(G.barn.x + 200, GROUND - 140, '수레가 부서졌어요…', '#ffb0a0', 22); endBattle(false); }
+    else if (G.cart.x >= G.nest.x - 150) endBattle(true);
+  }
+  if (!G.surged && goalProg() >= 0.5) startSurge();
+}
+function drawGoalItems(camX){
+  if (!G.goal || G.goal.type !== 'harvest') return;
+  for (const it of G.items){
+    const x = snap(it.x - camX), y = snap(GROUND - 6 - Math.abs(Math.sin(it.t*3))*8);
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 12, GROUND - 2, 24, 4);
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 11, y - 20, 22, 20);
+    ctx.fillStyle = G.goal.col || '#d8a460'; ctx.fillRect(x - 8, y - 17, 16, 15);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - 6, y - 15, 4, 4);
+    ctx.fillStyle = '#5cb84a'; ctx.fillRect(x - 2, y - 26, 4, 7); ctx.fillRect(x - 7, y - 28, 6, 4); ctx.fillRect(x + 1, y - 28, 6, 4);
+    if (Math.sin(it.t*6) > 0.6){ ctx.fillStyle = '#fff6a0'; ctx.fillRect(x + 10, y - 24, 3, 3); }
+    if (it.p > 0){ ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 14, y - 38, 28, 6); ctx.fillStyle = '#c8ff8a'; ctx.fillRect(x - 13, y - 37, Math.round(26*Math.min(1, it.p/1.2)), 4); }
+  }
+}
 function damage(t, d, src){
   if (t.hidden) return;
   if (t === G.nest){
@@ -802,6 +921,13 @@ function doHit(u){
 function stepUnit(u, dt){
   const d = u.def;
   u.flash -= dt;
+  if (u.isCart){
+    // 앞에 적이 있거나, 지켜줄 아군이 앞에 없으면 멈춤 (혼자 돌진 금지)
+    const guard = G.allies.some(a => a !== u && a.hp > 0 && a.x > u.x + 20) || (G.hero.dead <= 0 && G.hero.x > u.x + 20);
+    const block = !guard || G.enemies.some(f => f.hp > 0 && !f.hidden && f.x > u.x - 10 && f.x - u.x < 80);
+    u.moving = !block; if (!block) u.x += d.speed * dt; u.w = (u.w||0) + (block ? 0 : dt*6);
+    return;
+  }
   if (u.dotT > 0){ u.dotT -= dt; u.hp -= u.dotDps*dt; if (Math.random() < dt*4) fx({ type:'puff', x:u.x + rand(-8,8), y:u.y - 30, dur:0.5, col:'#c8a0ff' }); }
   if (u.slowT > 0) u.slowT -= dt;
   if (u.dash > 0){ u.dash -= dt; if (Math.random() < dt*14) fx({ type:'puff', x:u.x - 10*u.side, y:u.y - 4, dur:0.5 }); }
@@ -949,6 +1075,7 @@ function useCompost(){
 }
 function upgradeSun(){
   if (!G || G.state !== 'play' || G.sunLv >= SUN_UP_COST.length) return;
+  if (G.goal && G.goal.nosun){ text(G.hero.x, GROUND - 130, '여기서는 햇빛+ 금지!', '#ffb0a0', 20); SFX.play('click'); return; }
   const c = SUN_UP_COST[G.sunLv]; if (G.sun < c) return;
   G.sun -= c; G.sunLv++; SFX.play('up');
   text(G.hero.x, GROUND - 130, `햇빛 강화! 충전 +2/초`, '#ffe066', 22);
@@ -1030,10 +1157,18 @@ function update(dt){
 
   // 적 생성
   const st = G.st;
+  // 선발대: 시작 15초쯤 가벼운 적 한 무리 (3스테이지부터) — 소환 없이 햇빛만 모으면 밀림
+  if (!G.vanguard && G.si >= 2 && G.time >= 15){
+    G.vanguard = true;
+    const light = Object.keys(st.pool).filter(k => !HEAVY[k]);
+    const n = 3 + Math.floor(G.si/8);
+    G.surgeQ = (G.surgeQ || []).concat(Array.from({ length:n }, (_, i) => ({ t: i*0.4, k: light[i % light.length] })));
+    G.banner = { text:'선발대!', sub:'적 무리가 먼저 몰려와요', t:0, dur:1.8 };
+  }
   G.spawnT -= dt;
   if (G.spawnT <= 0){
     const prog = Math.min(1, G.time / st.ramp);
-    G.spawnT = lerp(st.iv[0], st.iv[1], prog) * rand(0.7, 1.3) * (G.boss ? 1.6 : 1) * 1.2;
+    G.spawnT = lerp(st.iv[0], st.iv[1], prog) * rand(0.7, 1.3) * (G.boss ? 1.6 : 1) * 1.2 * (st.goal && st.goal.type === 'survive' ? 0.75 : 1);
     spawnEnemy(pickWeighted(rampPool(st.pool, prog)));
   }
   if (!st.boss && !G.surged && G.nest.hp > 0 && G.nest.hp < G.nest.maxHp*0.5) startSurge();
@@ -1055,15 +1190,19 @@ function update(dt){
   const target = h.dead > 0 ? 0 : clamp(h.x - W*0.36, 0, WORLD - W);
   G.camX += (target - G.camX) * Math.min(1, dt*5);
 
+  stepGoal(dt);
+  if (G.state === 'play'){
   if (G.nest.hp <= 0) endBattle(true);
   else if (G.barn.hp <= 0) endBattle(false);
+  }
 }
 
 function endBattle(win){
-  G.state = 'end'; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
+  G.state = 'end'; G.won = win; SFX.play(win ? 'win' : 'lose'); SFX.music(null);
   const si = G.si, r = G.barn.hp / G.barn.maxHp;
   const [t3, t2] = starTimes(si);
-  const stars = win ? (G.time <= t3 ? 3 : G.time <= t2 ? 2 : 1) : 0;
+  const sv = G.goal && G.goal.type === 'survive', br = G.barn.hp / G.barn.maxHp;
+  const stars = !win ? 0 : sv ? (br >= 0.7 ? 3 : br >= 0.4 ? 2 : 1) : (G.time <= t3 ? 3 : G.time <= t2 ? 2 : 1);
   const first = win && si >= SAVE.cleared;
   // 별 3개 처음 달성 → 씨앗 1 (기본 강화 1칸)
   const prevStars = SAVE.stars[si] || 0;
@@ -1105,8 +1244,8 @@ $('resMap').onclick = () => { show('result', false); toMap(); };
 const BOUNDS = { judgeRice:[-40,-96,40,8], judgeTomato:[-40,-70,40,8], judgeEggplant:[-38,-80,38,8], hero:[-44,-102,84,8], granny:[-40,-96,50,8], sprout:[-36,-82,62,8], carrot:[-36,-96,100,8], potato:[-36,-70,62,8], corn:[-36,-84,66,8], onion:[-36,-96,48,8],
   pumpkin:[-56,-80,76,8], aphid:[-26,-52,36,8], hopper:[-30,-80,48,8], snail:[-34,-60,38,8], rat:[-36,-72,48,8], magpie:[-40,-90,40,8], ladybug:[-34,-78,48,8], beetle:[-30,-80,42,8],
   mole:[-48,-80,72,8], crow:[-50,-86,58,8], weedking:[-50,-90,120,8],
-  spinach:[-36,-92,78,8], cucumber:[-36,-96,72,8], frog:[-30,-62,48,8], frogcap:[-34,-76,52,8], mosquito:[-40,-90,46,8], strider:[-42,-60,50,8] };
-const PIXK = { judgeRice:0.42, judgeTomato:0.42, judgeEggplant:0.42, hero:0.4, granny:0.4, sprout:0.42, carrot:0.4, potato:0.42, corn:0.4, onion:0.4, pumpkin:0.44, aphid:0.46, hopper:0.42, snail:0.44, rat:0.42, magpie:0.42, ladybug:0.44, beetle:0.44, mole:0.58, crow:0.58, weedking:0.6, spinach:0.42, cucumber:0.4, frog:0.44, frogcap:0.6, mosquito:0.44, strider:0.44 };
+  spinach:[-36,-92,78,8], cucumber:[-36,-96,72,8], frog:[-30,-62,48,8], frogcap:[-34,-76,52,8], mosquito:[-40,-90,46,8], strider:[-42,-60,50,8], cart:[-34,-70,46,8] };
+const PIXK = { judgeRice:0.42, judgeTomato:0.42, judgeEggplant:0.42, hero:0.4, granny:0.4, sprout:0.42, carrot:0.4, potato:0.42, corn:0.4, onion:0.4, pumpkin:0.44, aphid:0.46, hopper:0.42, snail:0.44, rat:0.42, magpie:0.42, ladybug:0.44, beetle:0.44, mole:0.58, crow:0.58, weedking:0.6, spinach:0.42, cucumber:0.4, frog:0.44, frogcap:0.6, mosquito:0.44, strider:0.5, cart:0.44 };
 const HEADTOP = { hero:-76, spinach:-86, cucumber:-90, sprout:-74, carrot:-84, potato:-64, corn:-76, onion:-80, pumpkin:-74 };
 const NF = 6, IDLE_P = 2.094;
 const SPRC = new Map();
@@ -1475,6 +1614,17 @@ function drawHUD(){
   if (h.dead <= 0){ ctx.fillStyle = '#ffd24a'; ctx.fillRect(ix + h.x/WORLD*iw - 3, iy+1, 6, 6); }
   // 보스 바
   const by = PORTRAIT ? 212 : 64;
+  if (G.goal){
+    const g = G.goal, bw = PORTRAIT ? W - 16 : 400, pr = goalProg(), by = (PORTRAIT ? 212 : 64) + (PORTRAIT ? 16 : 0);
+    panel(W/2 - bw/2, by, bw, 40);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff2b0'; ctx.font = `13px ${FONT}`;
+    const label = g.type === 'harvest' ? `${g.item} 줍기 ${G.goalN} / ${g.n} (보리가 잠시 머물러 줍기)`
+      : g.type === 'survive' ? `헛간 지키기 · ${Math.max(0, Math.ceil(g.t - G.time))}초 남음`
+      : g.type === 'escort' ? `${g.what} 수레 호위 · ${Math.round(pr*100)}%`
+      : g.nosun ? '햇빛+ 금지 · 둥지를 부수세요' : `출전 ${g.party}명 · 둥지를 부수세요`;
+    ctx.fillText(`[${GOAL_NAME[g.type]}] ${label}`, W/2, by + 18);
+    if (g.type !== 'limit') bar(W/2 - bw/2 + 14, by + 24, bw - 28, 8, pr, g.type === 'escort' ? '#ffb060' : '#8ee06a');
+  }
   if (G.boss){
     const b = G.boss, bw = PORTRAIT ? W - 16 : 400;
     panel(W/2 - bw/2, by, bw, 40);
@@ -1594,6 +1744,7 @@ function dishSprite(key){
   return DSPR[key];
 }
 function startCook(key, done){
+  if (!SAVE.dex.d[key]){ SAVE.dex.d[key] = 1; persist(); }
   hideAll(); mode = 'cook'; COOK = { key, t:0, done, sfx:{} };
   SFX.music(null); show('cookSkip', true);
 }
@@ -1815,6 +1966,7 @@ function render(dt){
     }
     const list = G.allies.concat(G.enemies); if (h.dead <= 0) list.push(h);
     list.sort((a,b) => a.y - b.y);
+    drawGoalItems(camX);
     for (const u of list) drawUnit(u, camX);
     for (const p of G.projs) drawProj(p, camX);
     for (const f of G.fx) drawFx(f, camX, false);
@@ -1859,7 +2011,7 @@ function updateUI(){
   $('sk_compost').querySelector('.cd').style.height = (G.skill.compost/compostCd()*100)+'%';
   const maxed = G.sunLv >= SUN_UP_COST.length;
   $('sunInfo').textContent = maxed ? '최대' : `Lv.${G.sunLv+1}→${G.sunLv+2} · ${SUN_UP_COST[G.sunLv]}`;
-  $('sk_sun').classList.toggle('poor', maxed || G.sun < SUN_UP_COST[G.sunLv]);
+  $('sk_sun').classList.toggle('poor', maxed || G.sun < SUN_UP_COST[G.sunLv] || !!(G.goal && G.goal.nosun));
   $('sk_water').classList.toggle('poor', G.hero.dead > 0 || G.sun < WATER_SUN);
   $('sk_compost').classList.toggle('poor', G.hero.dead > 0 || G.sun < COMPOST_SUN);
 }
@@ -1925,7 +2077,7 @@ window.addEventListener('keydown', e => {
   if (k === 'arrowleft' || k === 'a'){ keys.left = true; e.preventDefault(); }
   else if (k === 'arrowright' || k === 'd'){ keys.right = true; e.preventDefault(); }
   if (e.repeat || mode !== 'battle') return;
-  if (k >= '1' && k <= '6' && G && G.party) spawnAlly(G.party[+k-1]);
+  if (k >= '1' && k <= '6' && G && G.party && G.party[+k-1] !== 'ban') spawnAlly(G.party[+k-1]);
   else if (k === 'q') useWater();
   else if (k === 'w') useCompost();
   else if (k === 'e') upgradeSun();

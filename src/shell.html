@@ -65,6 +65,8 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .node .stars i{font-style:normal;color:#ddd2bc;font-size:16px;-webkit-text-stroke:1px #b9aa8c;opacity:.6}
 .node .stars i.on{color:#ffb400;font-size:18px;-webkit-text-stroke:1.5px var(--ol);opacity:1;text-shadow:0 0 4px rgba(255,200,40,.8)}
 .node .bosstag{position:absolute;right:4px;bottom:4px;font-size:11px;background:var(--red);color:#fff;border-radius:0;padding:1px 6px;border:2px solid var(--ol)}
+.node .goaltag{background:#3a8ad8}
+.card.banned .ban{font-size:30px;font-weight:400;display:block;margin-top:14px;opacity:.6}
 .node.locked{background:#e8dcc4;opacity:.75}
 .node.locked .num{background:#c8b8a0}
 .node.next{animation:pulse 1.2s infinite}
@@ -165,6 +167,18 @@ html.portrait #shopList.etc{grid-template-columns:1fr}
 #resetAsk h2{margin:0 0 8px;font-weight:400;font-size:24px}
 #resetAsk{z-index:9}
 #party.ov{align-items:center;background:rgba(40,25,12,.55)}
+.dexpaper{max-width:520px;width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto}
+.dexpaper h2{margin:0 0 8px;font-weight:400;font-size:26px}
+.dexpaper h2 small{font-size:16px;color:#8a5a2a;margin-left:6px}
+.dextabs{display:flex;gap:6px;margin-bottom:10px}
+.dextabs button{flex:1;padding:6px 4px;font-size:15px;background:#e8dcc8}
+.dextabs button.on{background:#ffd24a}
+.dexlist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dexc{display:flex;gap:8px;align-items:center;background:#fff;border:3px solid var(--ol);padding:5px;font-size:12px;line-height:1.35}
+.dexc canvas{border:3px solid var(--ol);flex:none}
+.dexc b{font-size:14px;font-weight:400}
+.dexc.lock{background:#efe6d6;color:#9a8a70}
+.dexc.lock canvas{background:#e8dcc8}
 .ptpaper{max-width:500px;width:calc(100% - 24px);text-align:center}
 .ptpaper h2{margin:0;font-weight:400;font-size:26px}
 .pttitle{font-size:16px;margin:2px 0 8px;color:#8a5a2a}
@@ -287,7 +301,7 @@ html.portrait .sk .sic{width:40px;height:40px}
       <div class="paper">
         <div class="maphead"><h2>🗺️ 햇살마을 지도</h2><div class="seedbox"><span class="seedico"></span><span id="seedCount">0</span></div></div>
         <div id="chapters"></div>
-        <div class="mapbtns"><button id="btnShop">🌱 강화 트리</button><button id="btnTitle">처음 화면</button></div>
+        <div class="mapbtns"><button id="btnDex">📖 도감</button><button id="btnShop">🌱 강화 트리</button><button id="btnTitle">처음 화면</button></div>
       </div>
     </div>
 
@@ -320,6 +334,15 @@ html.portrait .sk .sic{width:40px;height:40px}
         <div class="logo"><span class="s">3탄 끝 · TO BE CONTINUED</span><h1>보리 <b>키친</b></h1></div>
         <p>예선·본선·8강 통과!<br>감자 호박 수프, 콘 치즈 그라탕, 무지개 채소 김밥 완성!<br>준결승 이야기는 다음 탄에서 이어져요.</p>
         <button id="endBtn">지도로 돌아가기</button>
+      </div>
+    </div>
+
+    <div class="ov" id="dex">
+      <div class="paper dexpaper">
+        <h2>📖 도감 <small id="dexCount"></small></h2>
+        <div id="dexTabs" class="dextabs"><button data-t="e">만난 적</button><button data-t="r">레어·유니크</button><button data-t="d">요리</button></div>
+        <div id="dexList" class="dexlist"></div>
+        <div class="mapbtns"><button id="dexBack">지도로</button></div>
       </div>
     </div>
 
