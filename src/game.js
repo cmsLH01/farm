@@ -8,6 +8,10 @@ document.documentElement.classList.toggle('portrait', PORTRAIT);
 const FONT = '"Galmuri11","Galmuri9","Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const cv = document.getElementById('cv'), MAIN = cv.getContext('2d');
 let ctx = MAIN;
+// 아이폰 사파리: 두 손가락 확대·두 번 탭 확대 막기 (빠른 연타 소환은 그대로)
+['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive:false }));
+document.addEventListener('dblclick', e => e.preventDefault(), { passive:false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive:false });
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 cv.width = W*DPR; cv.height = H*DPR; MAIN.setTransform(DPR,0,0,DPR,0,0); MAIN.imageSmoothingEnabled = false;
 // 픽셀 월드 버퍼: 화면 3px = 픽셀 1칸
