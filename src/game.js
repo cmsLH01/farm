@@ -1732,9 +1732,9 @@ function drawEnding(){
 }
 // ================= 요리 컷신 (열혈 스타일) =================
 const DISHES = {
-  soup:   { name:'감자 호박 수프', round:'예선', result:'예선 통과!', ing:['potato','pumpkin','carrot'], soup:'#ffb84a', bg:['#ff6a3a','#ffb84a'] },
-  gratin: { name:'콘 치즈 그라탕', round:'본선', result:'본선 통과!', ing:['corn','onion','potato'],   soup:'#ffd860', bg:['#e8502a','#ffd860'] },
-  kimbap: { name:'무지개 채소 김밥', round:'8강', result:'8강 통과!', ing:['spinach','cucumber','carrot'], soup:'#fbf6ea', bg:['#2e8a5a','#ffe07a'] },
+  soup:   { name:'바삭 감자 호박 고로케', round:'예선', result:'예선 통과!', ing:['potato','pumpkin','carrot'], soup:'#f4c040', bg:['#ff6a3a','#ffb84a'] },
+  gratin: { name:'지글지글 콘치즈 철판 스테이크', round:'본선', result:'본선 통과!', ing:['corn','onion','potato'],   soup:'#ffd860', bg:['#e8502a','#ffd860'] },
+  kimbap: { name:'무지개 김밥 도시락', round:'8강', result:'8강 통과!', ing:['spinach','cucumber','carrot'], soup:'#fbf6ea', bg:['#2e8a5a','#ffe07a'] },
 };
 let COOK = null;
 const DSPR = {};
@@ -1893,7 +1893,10 @@ function slamText(str, x, y, size, t0, col, stroke='#2a1c14', skew=-0.18){
   const k = ease(t / 0.22), sc = 3 - 2*k;
   ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, skew, 1, 0, 0); ctx.scale(sc, sc);
   ctx.globalAlpha = Math.min(1, t/0.1);
-  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.font = `bold ${size}px ${FONT}`;
+  const fitW = ctx.measureText(str).width + size*0.5, maxW = W - 24;   // 긴 요리 이름은 화면에 맞게 줄임
+  if (fitW > maxW){ size = Math.floor(size * maxW / fitW); ctx.font = `bold ${size}px ${FONT}`; }
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   ctx.lineWidth = size*0.28; ctx.strokeStyle = stroke; ctx.strokeText(str, 0, 0);
   ctx.fillStyle = col; ctx.fillText(str, 0, 0);
   ctx.restore();
