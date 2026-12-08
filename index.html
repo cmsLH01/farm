@@ -2530,6 +2530,7 @@ function spawnAlly(k){
   const tr = treeOf(k);
   u.tr = tr.trait; u.awake = tr.awake;
   if (u.tr === 'A' && k === 'potato') u.taunt = true;
+  if (u.tr === 'A' && k === 'sprout') for (let i=0;i<4;i++) fx({ type:'puff', x:u.x + rand(-14,14), y:u.y - rand(10,40), dur:0.6, col:'#a8e070' });
   if (u.tr === 'B' && k === 'potato') u.thorns = true;
   if (u.tr === 'B' && k === 'carrot'){ u.dash = 3; u.firstHit = true; }
   // 운 좋으면 특별한 친구! (각성하면 확률 2배)
@@ -2620,7 +2621,8 @@ function damage(t, d, src){
   d *= cm;
   if (CURSRC && CURSRC.def && CURSRC.def.drain && CURSRC.hp > 0) CURSRC.hp = Math.min(CURSRC.maxHp, CURSRC.hp + d*CURSRC.def.drain);
   t.hp -= d; t.flash = 0.1;
-  if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
+  if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1;
+    if (!t.spT || G.time - t.spT > 0.4){ t.spT = G.time; fx({ type:'spikes', x:t.x + 16*t.side, y:t.y - 30, dur:0.35, side:t.side }); } }
   if (!t.isBuilding){
     fx({ type:'num', x:t.x + rand(-6,6), y:t.y - 56*(t.def?.scale||1) - (t.boss?70:0), s:Math.round(d) + (cm > 1 ? '!' : ''), dur:0.7, big: cm > 1,
       col: cm > 1 ? '#ffb020' : cm < 1 ? '#b8b8c0' : t.side===1 ? '#ffb0a0' : '#fff' });
@@ -2656,7 +2658,7 @@ function doHit(u){
   const k = u.kind, tr = u.side === 1 ? u.tr : null;
   let splash = d.splash || 0;
   if (tr === 'A' && (k === 'pumpkin' || k === 'onion')) splash *= 1.5;
-  if (tr === 'B' && k === 'sprout'){ u.hits = (u.hits||0) + 1; if (u.hits % 3 === 0){ atk *= 2; text(t.x, t.y - 70, '완두 검술!', '#c8f08a', 15); } }
+  if (tr === 'B' && k === 'sprout'){ u.hits = (u.hits||0) + 1; if (u.hits % 3 === 0){ atk *= 2; text(t.x, t.y - 70, '완두 검술!', '#c8f08a', 15); fx({ type:'slash', x:t.x, y:t.y - 34, dur:0.3, col:'#c8f08a', side:u.side }); } }
   if (u.firstHit){ u.firstHit = false; atk *= 2; text(t.x, t.y - 70, '돌진!', '#ffb060', 15); }
   if (k === 'spinach' && u.side === 1){   // 때릴수록 힘 +10%씩
     const mx = tr === 'A' ? 8 : 5, before = u.pw || 0;
@@ -2674,7 +2676,7 @@ function doHit(u){
       atk *= 0.7;
     }
     for (const tg of targets) G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:tg, tx:tg.x, ty:(tg.isBuilding?GROUND-50:tg.y-20), t:0, dur:clamp(Math.abs(tg.x-u.x)/380,0.25,0.7), dmg:atk, splash, side:u.side, src:u,
-      slow: (tr === 'B' && k === 'corn') || k === 'cucumber' ? (k === 'cucumber' && tr === 'B' ? 4 : 2) : 0, slowHard: k === 'cucumber' && tr === 'B',
+      slow: (tr === 'B' && k === 'corn') || k === 'cucumber' ? (k === 'cucumber' && tr === 'B' ? 4 : 2) : 0, slowHard: k === 'cucumber' && tr === 'B', butter: tr === 'B' && k === 'corn',
       dot: tr === 'B' && k === 'onion' ? atk*0.3 : 0 });
     if (k === 'cucumber' && tr === 'A' && !t.isBuilding){
       const behind = foesOf(u.side).filter(f => f !== t && !f.isBuilding && (f.x - t.x)*u.side >= 0 && (f.x - t.x)*u.side <= 90).sort((a,b) => Math.abs(a.x-t.x) - Math.abs(b.x-t.x))[0];
@@ -2684,7 +2686,7 @@ function doHit(u){
     CURSRC = u;
     hit(t, atk, splash, u.side, d.shake || u.boss ? 12 : 0);
     CURSRC = null;
-    if (tr === 'A' && k === 'pumpkin') for (const f of foesOf(u.side)) if (!f.boss && Math.abs(f.x - t.x) <= splash) f.stun = 0.8;
+    if (tr === 'A' && k === 'pumpkin'){ for (const f of foesOf(u.side)) if (!f.boss && Math.abs(f.x - t.x) <= splash) f.stun = 0.8; fx({ type:'quake', x:t.x, r:splash, dur:0.5 }); G.shake = Math.max(G.shake, 7); }
     if (tr === 'A' && k === 'carrot' && !t.isBuilding){
       const behind = foesOf(u.side).filter(f => f !== t && (f.x - t.x)*u.side >= 0 && (f.x - t.x)*u.side <= 60).sort((a,b) => Math.abs(a.x-t.x) - Math.abs(b.x-t.x))[0];
       if (behind){ damage(behind, atk*0.8); fx({ type:'spark', x:behind.x, y:behind.y - 30, dur:0.25, col:'#ffb060' }); }
@@ -2699,7 +2701,12 @@ function stepUnit(u, dt){
   u.flash -= dt;
   if (u.dotT > 0){ u.dotT -= dt; u.hp -= u.dotDps*dt; if (Math.random() < dt*4) fx({ type:'puff', x:u.x + rand(-8,8), y:u.y - 30, dur:0.5, col:'#c8a0ff' }); }
   if (u.slowT > 0) u.slowT -= dt;
-  if (u.dash > 0) u.dash -= dt;
+  if (u.dash > 0){ u.dash -= dt; if (Math.random() < dt*14) fx({ type:'puff', x:u.x - 10*u.side, y:u.y - 4, dur:0.5 }); }
+  if (u.taunt){ u.tauntT = (u.tauntT ?? 1) - dt;   // 감자 도발: 6초마다 방패 쾅 + 외침
+    if (u.tauntT <= 0 && foesOf(u.side).some(f => !f.isBuilding && Math.abs(f.x - u.x) < 160)){
+      u.tauntT = 6; u.a = 0.001; u.hitDone = true;
+      fx({ type:'ring', x:u.x, y:u.y - 6, r:150, dur:0.5, col:'#ff5a4a' }); text(u.x, u.y - 80, '덤벼!', '#ff8a7a', 16); SFX.play('heavy', 0.06);
+    } }
   if (u.dizzy > 0) u.dizzy -= dt;
   if (u.stun > 0){ u.stun -= dt; u.moving = false; return; }
   if (u.boss && bossAI(u, dt)) return;
@@ -2880,7 +2887,7 @@ function update(dt){
         for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= 120) e.x += 18;
       } else if (p.target.hp > 0 && !p.target.hidden){
         CURSRC = p.src || null; hit(p.target, p.dmg, p.splash, p.side); CURSRC = null;
-        if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow){ f.slowT = Math.max(f.slowT||0, p.slow); f.slowHard = !!p.slowHard; } if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
+        if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow){ f.slowT = Math.max(f.slowT||0, p.slow); f.slowHard = !!p.slowHard; f.butter = !!p.butter; } if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
       }
       else if (p.splash > 0) hit({ x:p.tx, y:p.ty+20, dummy:true }, p.dmg, p.splash, p.side);
     }
@@ -3057,6 +3064,7 @@ function recolor(src, vk){
     if (vk === 'shiny'){ h = 0.13; sat = Math.min(1, sat*0.5 + 0.55); l = Math.min(0.9, l*1.08); }
     else if (vk === 'awake'){ sat = Math.min(1, sat + 0.12); l = Math.min(0.92, l*1.06); }
     else if (vk === 'evil'){ h = 0.78 + (h - 0.5)*0.08; sat = Math.min(1, sat*0.6 + 0.35); l = l*0.72; }
+    else if (vk === 'frozen'){ h = 0.54; sat = Math.min(1, sat*0.4 + 0.35); l = Math.min(0.92, l*1.12 + 0.05); }
     else { h = (h + 0.55) % 1; sat = Math.min(1, sat + 0.25); }
     const [r,g,b] = hsl2rgb(h,sat,l); d[i]=r; d[i+1]=g; d[i+2]=b;
   }
@@ -3124,11 +3132,19 @@ function drawUnit(u, camX){
     ctx.fillStyle = '#7a5630'; ctx.fillRect(x-30, GROUND, 60, 9); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x-21, GROUND-6, 42, 6); ctx.fillRect(x-30, GROUND+6, 60, 3);
     return;
   }
-  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = (d.pk || PIXK[art]) * (u.elite ? 1.35 : 1), vk = u.var || d.tint || (u.awake ? 'awake' : null);
+  const d = u.def, isH = !!u.isHero, art = isH ? 'hero' : d.art, K = (d.pk || PIXK[art]) * (u.elite ? 1.35 : 1), vk = (u.slowT > 0 && u.slowHard) ? 'frozen' : (u.var || d.tint || (u.awake ? 'awake' : null));
   const spr = sprite(art, 'i', 0, false, null, K);
   const sw = spr.width*PS*0.32;
   ctx.fillStyle = 'rgba(40,20,0,.25)'; ctx.fillRect(x - sw, y - 3, sw*2, 6);
   if (u.buff){ ctx.fillStyle = 'rgba(255,220,90,.55)'; ctx.fillRect(x - sw*0.8, y - 3, sw*1.6, 3); }
+  if (u.pw > 0){ // 시금치: 힘이 쌓일수록 붉게 달아오름
+    const mx = u.tr === 'A' ? 8 : 5, a = 0.12 + 0.38*(u.pw/mx)*(0.8 + 0.2*Math.sin(T*10));
+    ctx.globalAlpha = a; ctx.fillStyle = '#ff4a2a';
+    const bw = spr.width*PS*0.7, bh = spr.height*PS*0.8;
+    ctx.fillRect(snap(x - bw/2), snap(y - bh), snap(bw), snap(bh)); ctx.fillRect(snap(x - bw/2 - PS*2), snap(y - bh*0.8), snap(bw + PS*4), snap(bh*0.6));
+    ctx.globalAlpha = 1;
+    if (u.pw >= mx && Math.random() < 0.15) fx({ type:'puff', x:u.x + rand(-10,10), y:u.y - spr.height*PS*0.9, dur:0.6, col:'#ffd0c0' });
+  }
   ctx.save(); ctx.translate(x, y);
   const flip = isH ? u.face < 0 : u.side < 0;
   if (u.flash > 0) ctx.filter = 'brightness(2)';
@@ -3149,9 +3165,14 @@ function drawUnit(u, camX){
       ctx.fillStyle = i%2 ? '#c070ff' : '#ff4a6a'; ctx.fillRect(px, py, PS*2, PS*2); }
   }
   u._top = y + spr.offY*PS;
-  if (u.dizzy > 0){ // 기절 별
+  if (u.dizzy > 0 || u.stun > 0){ // 기절 별
     for (let i=0;i<3;i++){ const a = T*6 + i*2.09, sx = snap(x + Math.cos(a)*spr.width*0.9), sy = snap(u._top - 6 + Math.sin(a)*8);
       ctx.fillStyle = '#ffe14a'; ctx.fillRect(sx - PS, sy, PS*3, PS); ctx.fillRect(sx, sy - PS, PS, PS*3); }
+  }
+  if (u.slowT > 0 && u.butter){ // 버터 탄: 노랗게 끈적
+    ctx.fillStyle = '#ffd84a';
+    for (let i=0;i<3;i++){ const dx = (i-1)*spr.width*PS*0.3, dy = ((T*30 + i*13) % 18); ctx.fillRect(snap(x + dx), snap(u._top + 14 + dy), PS*2, PS*3); }
+    ctx.fillRect(snap(x - spr.width*PS*0.35), snap(u._top + 10), snap(spr.width*PS*0.7), PS*2);
   }
   if (u.var){ // 반짝이 파티클
     const v = VARIANTS[u.var], ph = T*4 + u.seed;
@@ -3163,6 +3184,12 @@ function drawUnit(u, camX){
   if (u.buff && Math.sin(T*6 + u.seed) > 0.85){ ctx.fillStyle = '#fff6a0'; ctx.fillRect(snap(x + rand(-14,14)), snap(u._top + 10), PS, PS); }
 }
 // 겹쳐 그리는 HP 바 (본 화면 해상도)
+function drawTraitBadge(u, camX){   // 특성을 찍은 채소 머리 위 작은 A/B 마크
+  const x = Math.round(u.x - camX) + 14, y = Math.round(u._top) - 4; if (x < -20 || x > W + 20) return;
+  ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 7, y - 7, 14, 14);
+  ctx.fillStyle = u.tr === 'A' ? '#8ad0ff' : '#ffb060'; ctx.fillRect(x - 5, y - 5, 10, 10);
+  ctx.fillStyle = '#2a1c14'; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(u.tr, x, y + 1); ctx.textBaseline = 'alphabetic';
+}
 function drawUnitBar(u, camX){
   if (u.isHero || u.boss || u.hidden || u.hp >= u.maxHp || u._top === undefined) return;
   const x = snap(u.x - camX); if (x < -60 || x > W+60) return;
@@ -3225,6 +3252,20 @@ function drawFx(f, camX, overlay){
       ctx.setTransform(1/PS,0,0,1/PS,0,0);
       ctx.globalAlpha = 1-k;
       for (let i=0;i<6;i++){ const a = i*1.05; ctx.fillStyle = i%2 ? '#ffffff' : (f.side>0 ? '#b8f08a' : '#d8c8a0'); ctx.fillRect(snap(x+Math.cos(a)*k*34), snap(f.y-30+Math.sin(a)*k*22 - k*10), PS*2, PS*2); }
+      break; }
+    case 'slash': {   // 베기 궤적
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.col; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(x, f.y, 26, -1.2 + k*0.6, 0.9 + k*0.6); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, f.y, 24, -1.0 + k*0.6, 0.7 + k*0.6); ctx.stroke(); break; }
+    case 'spikes': {   // 가시 방패
+      ctx.globalAlpha = 1 - k*0.8; ctx.fillStyle = '#c8d0da'; ctx.strokeStyle = ART.OL; ctx.lineWidth = 2;
+      for (let i=0;i<5;i++){ const a = -1.1 + i*0.55, r0 = 10, r1 = 18 + k*14, s = f.side || 1;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a)*r0*s - 3, f.y + Math.sin(a)*r0); ctx.lineTo(x + Math.cos(a)*r1*s, f.y + Math.sin(a)*r1); ctx.lineTo(x + Math.cos(a)*r0*s + 3, f.y + Math.sin(a)*r0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      break; }
+    case 'quake': {   // 지진 충격파 + 갈라진 땅
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 4;
+      for (const s of [-1, 1]){ ctx.beginPath(); ctx.moveTo(x, GROUND + 2); let px = x; for (let i=1;i<=4;i++){ px = x + s*f.r*(i/4)*(0.5 + k*0.6); ctx.lineTo(px, GROUND + 2 + (i%2 ? 5 : -2)); } ctx.stroke(); }
+      ctx.fillStyle = '#c8a070'; for (let i=0;i<6;i++){ const dx = (i-2.5)*f.r*0.35*(0.4 + k), dy = -k*30*(0.5 + (i%3)*0.3); ctx.fillRect(Math.round(x + dx), Math.round(GROUND + dy), 6, 6); }
       break; }
     case 'puff': { ctx.globalAlpha = 0.6*(1-k); ctx.fillStyle = f.col || '#d8c8a8'; ctx.beginPath(); ctx.arc(x, f.y - k*14, 5 + k*8, 0, Math.PI*2); ctx.fill(); break; }
     case 'dirt': {
@@ -3689,6 +3730,7 @@ function render(dt){
   // 3) 선명한 오버레이: HP 바, 숫자, 말풍선 캐릭터, HUD
   if (battleView){
     for (const u of G.allies.concat(G.enemies)) drawUnitBar(u, camX);
+    for (const u of G.allies) if (u.tr && u._top !== undefined) drawTraitBadge(u, camX);
     for (const f of G.fx) drawFx(f, camX, true);
   }
   if (mode === 'talk') drawTalkChars();
