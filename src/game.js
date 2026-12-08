@@ -1064,13 +1064,22 @@ function useWater(){
   fx({ type:'rain', x:h.x, dur:1.0 }); SFX.play('heal');
   text(h.x, GROUND - 130, '물뿌리개! 회복', '#9ef07a', 22);
 }
-function useCompost(){
-  if (!G || G.state !== 'play' || G.skill.compost > 0 || G.hero.dead > 0) return;
+const canCompost = () => G && G.state === 'play' && G.skill.compost <= 0 && G.hero.dead <= 0 && G.sun >= COMPOST_SUN;
+// 새총 조준: 당긴 반대쪽으로, 당긴 길이만큼 멀리 (p = 0~1)
+const BOMB_R = 120, BOMB_MIN = 90, BOMB_MAX = 560;
+function bombShot(p, dir){
+  const h = G.hero;
+  const tx = clamp(h.x + dir*(BOMB_MIN + (BOMB_MAX - BOMB_MIN)*p), G.barn.x + 40, G.nest.x + 40);
+  return { sx:h.x + dir*10, sy:h.y - 50, tx, ty:GROUND, arc: 60 + 130*p, dur: 0.45 + 0.4*p };
+}
+function useCompost(shot){
+  if (!canCompost()) return;
   if (!paySun(COMPOST_SUN)) return;
   G.skill.compost = compostCd();
-  const h = G.hero, tx = h.x + 160*h.face;
-  text(h.x + 60*h.face, GROUND - 130, '퇴비 폭탄!', '#e8b070', 22);
-  G.projs.push({ kind:'bomb', sx:h.x, sy:h.y - 50, tx, ty:GROUND, t:0, dur:0.55, target:{ x:tx, y:GROUND, dummy:true, hp:1 }, fixed:true, dmg:compostDmg(), splash:0, side:1, bomb:true });
+  const h = G.hero, sh = shot || bombShot(0.15, h.face);
+  if (sh.tx !== h.x) h.face = Math.sign(sh.tx - h.x);
+  text(h.x, GROUND - 130, '퇴비 폭탄!', '#e8b070', 22);
+  G.projs.push({ kind:'bomb', sx:sh.sx, sy:sh.sy, tx:sh.tx, ty:GROUND, arc:sh.arc, t:0, dur:sh.dur, target:{ x:sh.tx, y:GROUND, dummy:true, hp:1 }, fixed:true, dmg:compostDmg(), splash:0, side:1, bomb:true });
 }
 function upgradeSun(){
   if (!G || G.state !== 'play' || G.sunLv >= SUN_UP_COST.length) return;
@@ -1110,10 +1119,14 @@ function update(dt){
       p.done = true;
       if (p.bomb){
         G.shake = 7;
-        for (const e of G.enemies) if (!e.hidden && Math.abs(e.x - p.tx) <= 120) damage(e, p.dmg);
+        let nHit = 0, nCore = 0;
+        for (const e of G.enemies) if (!e.hidden && Math.abs(e.x - p.tx) <= BOMB_R){ const core = Math.abs(e.x - p.tx) <= 45; nHit++; if (core) nCore++; damage(e, p.dmg*(core ? 1.3 : 1)); }
+        if (nCore > 0 && nHit >= 3) text(p.tx, GROUND - 150, `정통 명중! ×${nHit}`, '#ffe066', 26);
+        else if (nHit >= 3) text(p.tx, GROUND - 150, `명중! ×${nHit}`, '#fff2b0', 22);
+        else if (nCore > 0) text(p.tx, GROUND - 140, '정통!', '#ffe066', 20);
         if (Math.abs(G.nest.x - p.tx) <= 160) damage(G.nest, p.dmg);
         fx({ type:'boom', x:p.tx, y:GROUND, r:120, dur:0.6 }); SFX.play('boom');
-        for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= 120) e.x += 18;
+        for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= BOMB_R) e.x += 18;
       } else if (p.target.hp > 0 && !p.target.hidden){
         CURSRC = p.src || null; hit(p.target, p.dmg, p.splash, p.side); CURSRC = null;
         if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow){ f.slowT = Math.max(f.slowT||0, p.slow); f.slowHard = !!p.slowHard; f.butter = !!p.butter; } if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
@@ -1451,7 +1464,7 @@ function pbar(x,y,w,h,r,col){
 function bar(x,y,w,h,r,col){ pbar(x,y,w,h,r,col); }
 
 function drawProj(p, camX){
-  const k = p.t/p.dur, x = lerp(p.sx, p.tx, k) - camX, y = lerp(p.sy, p.ty, k) - Math.sin(k*Math.PI)*(p.bomb?90:40);
+  const k = p.t/p.dur, x = lerp(p.sx, p.tx, k) - camX, y = lerp(p.sy, p.ty, k) - Math.sin(k*Math.PI)*(p.bomb ? (p.arc || 90) : 40);
   ctx.save(); ctx.translate(x,y); ctx.strokeStyle = ART.OL; ctx.lineWidth = 2;
   if (p.kind === 'pop'){ ctx.fillStyle = '#fffaf0'; for (const [dx,dy,r] of [[0,0,5],[4,-3,4],[-3,-3,3.6],[2,3,3.4]]){ ctx.beginPath(); ctx.arc(dx,dy,r,0,Math.PI*2); ctx.fill(); ctx.stroke(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(-1,2,1.6,0,Math.PI*2); ctx.fill(); }
   else if (p.kind === 'orb'){ const g = ctx.createRadialGradient(0,0,0,0,0,14); g.addColorStop(0,'rgba(220,255,200,1)'); g.addColorStop(1,'rgba(160,240,120,0)'); ctx.fillStyle=g; ctx.fillRect(-14,-14,28,28); ctx.fillStyle='#a8ecff'; ctx.beginPath(); ctx.moveTo(0,-8); ctx.quadraticCurveTo(6,0,0,5); ctx.quadraticCurveTo(-6,0,0,-8); ctx.fill(); ctx.stroke(); }
@@ -1994,6 +2007,7 @@ function render(dt){
   }
   if (mode === 'talk') drawTalkChars();
   if (mode === 'battle' && G) drawHUD();
+  if (mode === 'battle' && G && AIM) drawAim(camX);
 }
 
 function updateUI(){
@@ -2035,7 +2049,7 @@ function attachTip(el, fn){
   let timer = null;
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return;
-    timer = setTimeout(() => { showTip(el, fn()); lpUntil = performance.now() + 100000; }, 380);
+    timer = setTimeout(() => { if (AIM) return; showTip(el, fn()); lpUntil = performance.now() + 100000; }, 380);
   });
   const end = () => { clearTimeout(timer); timer = null; if (tipEl.classList.contains('on') && lpUntil > performance.now()){ hideTip(); lpUntil = performance.now() + 350; } };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
@@ -2051,7 +2065,7 @@ let tipAuto = null;
 new MutationObserver(() => { clearTimeout(tipAuto); if (tipEl.classList.contains('on') && !lpBlock()) tipAuto = setTimeout(hideTip, 3000); }).observe(tipEl, { attributes:true, attributeFilter:['class'] });
 const pct = v => Math.round(v*100);
 attachTip($('sk_water'), () => `<b>💧 물뿌리개</b>보리 곁(노란 원) 친구들<br>체력 <em>${pct(waterHeal())}%</em> 회복<br>보리 자신도 20% 회복<small>햇빛 ${WATER_SUN} · 다시 쓰기까지 ${waterCd()}초 · 단축키 Q</small>`);
-attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>보리 앞쪽으로 던져요<br>범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>햇빛 ${COMPOST_SUN} · 다시 쓰기까지 ${compostCd()}초 · 단축키 W</small>`);
+attachTip($('sk_compost'), () => `<b>🍂 퇴비 폭탄</b>버튼을 <em>새총처럼 뒤로 당겼다 놓으면</em> 날아가요<br>많이 당길수록 멀리 · 가운데 맞으면 정통 1.3배<br>범위 안 적에게 <em>${Math.round(compostDmg())}</em> 피해<br>맞은 적은 뒤로 밀려나요<small>햇빛 ${COMPOST_SUN} · 다시 쓰기까지 ${compostCd()}초 · W: 앞으로 짧게</small>`);
 attachTip($('sk_sun'), () => { const lv = G ? G.sunLv : 0, max = lv >= SUN_UP_COST.length; return `<b>☀️ 햇빛 강화</b>${max ? '이미 최대 단계예요' : `햇빛 <em>${SUN_UP_COST[lv]}</em>을 써서 Lv.${lv+1} → Lv.${lv+2}`}<br>햇빛 충전 속도 +2/초<br>햇빛 최대치 +60<small>이번 전투에서만 · 단축키 E</small>`; });
 attachTip($('sk_speed'), () => `<b>▶▶ 2배속</b>게임 속도를 두 배로 빠르게<small>한 번 더 누르면 원래대로</small>`);
 attachTip($('sk_pause'), () => `<b>Ⅱ 일시정지</b>잠깐 멈추고 메뉴 열기<small>단축키 P</small>`);
@@ -2088,6 +2102,79 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a') keys.left = false; if (k === 'arrowright' || k === 'd') keys.right = false; });
 window.addEventListener('blur', () => { keys.left = keys.right = false; });
 let tapX = null;
+// ===== 퇴비 폭탄 새총 조준 =====
+let AIM = null;
+function aimState(){
+  if (!AIM) return null;
+  const dist = Math.hypot(AIM.dx, AIM.dy), maxPull = Math.min(140, innerWidth*0.33);
+  const p = clamp((dist - 18) / (maxPull - 18), 0, 1);
+  const dir = Math.abs(AIM.dx) < 6 ? G.hero.face : (AIM.dx > 0 ? -1 : 1);   // 당긴 반대쪽으로
+  return { p, dir, ok: dist >= 18 };
+}
+(function(){
+  const btn = $('sk_compost');
+  btn.addEventListener('pointerdown', e => {
+    if (mode !== 'battle' || !G || G.state !== 'play') return;
+    e.preventDefault();
+    if (!canCompost()){ SFX.play('click'); return; }
+    hideTip();
+    AIM = { x0:e.clientX, y0:e.clientY, dx:0, dy:0, id:e.pointerId };
+    btn.setPointerCapture && btn.setPointerCapture(e.pointerId);
+    btn.classList.add('aiming');
+  });
+  btn.addEventListener('pointermove', e => { if (!AIM || e.pointerId !== AIM.id) return; AIM.dx = e.clientX - AIM.x0; AIM.dy = e.clientY - AIM.y0; });
+  const release = (e, cancel) => {
+    if (!AIM || (e && e.pointerId !== AIM.id)) return;
+    const st = aimState(); AIM = null; btn.classList.remove('aiming');
+    if (cancel || !G || G.state !== 'play') return;
+    if (!st.ok){ text(G.hero.x, GROUND - 130, '버튼을 뒤로 당겼다 놓아요!', '#fff2b0', 18); return; }
+    useCompost(bombShot(st.p, st.dir));
+  };
+  btn.addEventListener('pointerup', e => release(e, false));
+  btn.addEventListener('pointercancel', e => release(e, true));
+})();
+function drawAim(camX){
+  const st = aimState(); if (!st || G.hero.dead > 0) return;
+  const sh = bombShot(st.p, st.dir), N = 18;
+  ctx.save();
+  // 떨어질 자리: 폭발 범위와 들어갈 적 수
+  const lx = sh.tx - camX, hitN = G.enemies.filter(e => !e.hidden && Math.abs(e.x - sh.tx) <= BOMB_R).length;
+  ctx.globalAlpha = st.ok ? 1 : 0.4;
+  ctx.fillStyle = 'rgba(255,90,60,.18)'; ctx.beginPath(); ctx.ellipse(lx, GROUND + 8, BOMB_R, 16, 0, 0, Math.PI*2); ctx.fill();
+  ctx.setLineDash([8,6]); ctx.lineWidth = 3; ctx.strokeStyle = '#ff6a4a'; ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,230,90,.35)'; ctx.beginPath(); ctx.ellipse(lx, GROUND + 8, 45, 7, 0, 0, Math.PI*2); ctx.fill();
+  // 포물선 점선
+  for (let i=1;i<N;i++){
+    const k = i/N, x = lerp(sh.sx, sh.tx, k) - camX, y = lerp(sh.sy, sh.ty, k) - Math.sin(k*Math.PI)*sh.arc;
+    const r = 3.4 - k*1.2;
+    ctx.fillStyle = '#2a1c14'; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  }
+  if (hitN > 0){
+    ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#2a1c14'; ctx.strokeText(`×${hitN}`, lx, GROUND - 22); ctx.fillStyle = '#ffe066'; ctx.fillText(`×${hitN}`, lx, GROUND - 22);
+  }
+  // 힘 게이지 (보리 머리 위)
+  const hx = G.hero.x - camX, hy = G.hero.y - 120;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#2a1c14'; ctx.fillRect(hx - 26, hy, 52, 8);
+  ctx.fillStyle = st.p > 0.85 ? '#ff7a4a' : '#ffd84a'; ctx.fillRect(hx - 25, hy + 1, Math.round(50*st.p), 6);
+  ctx.restore();
+  // 새총 고무줄: 보리 손에서 당긴 방향으로 (화면 위 버튼과 상관없이 보리 옆에 보임)
+  const ax = G.hero.x - camX + st.dir*34, ay = G.hero.y - 46;
+  const len = Math.hypot(AIM.dx, AIM.dy) || 1, pull = 10 + 26*st.p;
+  const fx2 = ax + (AIM.dx/len)*pull*(st.ok ? 1 : 0.3), fy2 = ay + (AIM.dy/len)*pull*(st.ok ? 1 : 0.3);
+  ctx.save(); ctx.lineCap = 'round';
+  // 새총 자루
+  ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(ax, ay + 22); ctx.lineTo(ax, ay + 6); ctx.lineTo(ax - 9, ay - 8); ctx.moveTo(ax, ay + 6); ctx.lineTo(ax + 9, ay - 8); ctx.stroke();
+  ctx.strokeStyle = '#a8682a'; ctx.lineWidth = 3; ctx.stroke();
+  // 고무줄 + 폭탄
+  ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ax - 9, ay - 8); ctx.lineTo(fx2, fy2); ctx.lineTo(ax + 9, ay - 8); ctx.stroke();
+  ctx.strokeStyle = '#ff8a5a'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.fillStyle = '#9a6a3a'; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(fx2, fy2, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#5cbf48'; ctx.beginPath(); ctx.ellipse(fx2 - 3, fy2 - 9, 4, 2.5, -0.5, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
 function canvasX(e){ const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; }
 cv.addEventListener('pointerdown', e => { if (mode !== 'battle' || !G) return; tapX = canvasX(e); cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (tapX !== null) tapX = canvasX(e); });
@@ -2103,7 +2190,7 @@ function holdBtn(id, dir){
   ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => keys[dir] = false));
 }
 holdBtn('mvL','left'); holdBtn('mvR','right');
-$('sk_water').onclick = () => { if (!lpBlock()) useWater(); }; $('sk_compost').onclick = () => { if (!lpBlock()) useCompost(); }; $('sk_sun').onclick = () => { if (!lpBlock()) upgradeSun(); };
+$('sk_water').onclick = () => { if (!lpBlock()) useWater(); }; $('sk_compost').onclick = e => { e.preventDefault(); }; $('sk_sun').onclick = () => { if (!lpBlock()) upgradeSun(); };
 $('sk_speed').onclick = () => { if (lpBlock()) return; speed = speed === 1 ? 2 : 1; $('sk_speed').classList.toggle('on', speed > 1); };
 $('sk_pause').onclick = () => { if (!lpBlock()) togglePause(); };
 function togglePause(){
@@ -2147,7 +2234,7 @@ let last = performance.now();
 function loop(now){
   const raw = Math.min(0.05, (now - last)/1000); last = now;
   T += raw;
-  if (mode === 'battle' && G && G.state === 'play'){ tapSteer(); const n = speed; for (let i=0;i<n;i++) update(raw); }
+  if (mode === 'battle' && G && G.state === 'play'){ tapSteer(); const n = speed; for (let i=0;i<n;i++) update(AIM ? raw*0.35 : raw); }
   render(raw); updateUI();
   requestAnimationFrame(loop);
 }
