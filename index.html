@@ -62,8 +62,8 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .node .num{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;font-size:15px !important;border-radius:0;background:#9be06a;border:3px solid var(--ol);display:flex;align-items:center;justify-content:center;font-size:18px}
 .node.boss .num{background:#ff8a6a}
 .node .nt{font-size:14px;line-height:1.2}
-.node .stars i{font-style:normal;color:#e6d6b8;font-size:16px;-webkit-text-stroke:1px var(--ol)}
-.node .stars i.on{color:#ffc93c}
+.node .stars i{font-style:normal;color:#ddd2bc;font-size:16px;-webkit-text-stroke:1px #b9aa8c;opacity:.6}
+.node .stars i.on{color:#ffb400;font-size:18px;-webkit-text-stroke:1.5px var(--ol);opacity:1;text-shadow:0 0 4px rgba(255,200,40,.8)}
 .node .bosstag{position:absolute;right:4px;bottom:4px;font-size:11px;background:var(--red);color:#fff;border-radius:0;padding:1px 6px;border:2px solid var(--ol)}
 .node.locked{background:#e8dcc4;opacity:.75}
 .node.locked .num{background:#c8b8a0}
@@ -2098,6 +2098,9 @@ function iconCanvas(art, size=84, bg){
   drawIcon(x, art, size, bg);
   return c;
 }
+// 아이콘: 캐릭터 얼굴 높이(그림 좌표)와 가로 보정
+const ICON_FACE = { hero:104, sprout:114, carrot:94, potato:108, corn:104, onion:116, pumpkin:118, spinach:112, cucumber:96 };
+const ICON_DX = { hero:1, carrot:0, cucumber:0 };
 const ICON_FIT = { hero:[0.92,104], spinach:[1.05,84], cucumber:[1.0,80], sprout:[1.25,86], carrot:[1.05,88], potato:[1.2,86], corn:[1.1,86], onion:[1.0,80], pumpkin:[0.85,74], granny:[0.92,98] };
 function drawIcon(x, art, size, bg){
   const s = size/84;
@@ -2107,11 +2110,18 @@ function drawIcon(x, art, size, bg){
   }
   if (art === 'water' || art === 'compost' || art === 'sun'){ drawSkillIcon(x, art, size); return; }
   const spr = sprite(art, 'i', 0);
-  const zs = Math.max(1, Math.round((size*1.55) / spr.height * 2) / 2);
   x.save(); x.imageSmoothingEnabled = false;
   x.beginPath(); x.rect(2,2,size-4,size-4); x.clip();
-  const dw = spr.width*zs, dh = spr.height*zs;
-  x.drawImage(spr, Math.round(size/2 + spr.offX*zs), Math.round(size*0.08), dw, dh);
+  const fy = ICON_FACE[art];
+  if (fy){   // 얼굴이 아이콘 가운데 조금 아래에 오게
+    const K = PIXK[art], V = art === 'pumpkin' ? 0.5 : art === 'hero' ? 0.46 : 0.45;
+    const faceFromTop = (fy - 190)*V*K - spr.offY;
+    const zs = Math.max(1, Math.round((size*0.95) / (125*V*K) * 2) / 2);
+    x.drawImage(spr, Math.round(size/2 + spr.offX*zs - (ICON_DX[art]||0)*zs), Math.round(size*0.6 - faceFromTop*zs), spr.width*zs, spr.height*zs);
+  } else {
+    const zs = Math.max(1, Math.round((size*1.55) / spr.height * 2) / 2);
+    x.drawImage(spr, Math.round(size/2 + spr.offX*zs), Math.round(size*0.08), spr.width*zs, spr.height*zs);
+  }
   x.restore();
 }
 function drawSkillIcon(x, k, size){
@@ -2258,9 +2268,9 @@ function renderShop(){
   const tabs = $('treeTabs'); tabs.innerHTML = '';
   const avail = UNIT_ORDER.filter(k => UNLOCK_AT[k] <= SAVE.cleared);
   if (!avail.includes(treeTab) && treeTab !== 'eq') treeTab = avail[0];
-  for (const k of [...avail, 'eq']){
+  for (const k of ['eq', ...avail]){
     const b = document.createElement('button'); b.className = 'ttab' + (treeTab === k ? ' on' : '');
-    if (k === 'eq'){ const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; cv.style.width = cv.style.height = '40px'; drawEqIcon(cv, SAVE.equip.helm || 'pk', 'helm', SAVE.items.length ? '#ffe6b8' : '#ddd'); b.appendChild(cv); b.title = '보리 장비'; }
+    if (k === 'eq'){ const keep = SAVE.equip; SAVE.equip = {}; b.appendChild(iconCanvas('hero', 40, '#fff0c8')); SAVE.equip = keep; b.title = '보리 장비'; }   // 늘 밀짚모자 얼굴
     else if (k === 'etc'){ b.appendChild(iconCanvas('hero', 40)); b.title = '보리'; }
     else { b.appendChild(iconCanvas(UNITS[k].art, 40)); b.title = UNITS[k].name; }
     b.onclick = () => { treeTab = k; renderShop(); };
@@ -3895,7 +3905,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // 테스트용 훅
-window.__bori = { startCook: (k) => startCook(k, () => {}), showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
+window.__bori = { iconCanvas, startCook: (k) => startCook(k, () => {}), showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
 (document.fonts && document.fonts.load ? document.fonts.load(`20px "Jua"`).catch(()=>{}) : Promise.resolve()).finally(() => {});
 toTitle();
 requestAnimationFrame(loop);
