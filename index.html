@@ -138,6 +138,9 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #resInfo{font-size:17px;color:#7a5a3a;margin:6px 0 12px;line-height:1.6}
 .rbtns{display:flex;gap:10px;justify-content:center}
 .rbtns button{padding:8px 18px;font-size:18px}
+.rbtns{flex-wrap:wrap}
+#pause .paper{width:min(440px,100%);text-align:center}
+#pTips{display:block;margin:10px auto 0}
 #resNext,#resRetry{background:#9be06a}
 #ending{align-items:flex-start;padding-top:40px}
 .endcard{text-align:center}
@@ -315,6 +318,10 @@ html.portrait .sk .sic{width:40px;height:40px}
   .card{min-height:92px}
   .mv{width:50px}
   .help{display:none}
+  /* 일시정지·결과 버튼: 좁은 화면에서는 2칸씩 */
+  #pause .rbtns,#result .rbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #pause .rbtns button,#result .rbtns button{padding:10px 6px;font-size:17px;white-space:nowrap}
+  #result .paper{min-width:0;width:min(400px,100%)}
 }
 </style>
 </head>
