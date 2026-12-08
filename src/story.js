@@ -19,6 +19,12 @@ const SPEAKERS = {
   weedking:  { name:'잡초대왕',          art:'weedking', side:'R', color:'#ff7a6a', big:true },
   bwpumpkin: { name:'세뇌된 둥실',       art:'pumpkin',  side:'R', color:'#c890ff', vk:'evil' },
   bwonion:   { name:'세뇌된 매콤 도사',  art:'onion',    side:'R', color:'#c890ff', vk:'evil' },
+  chorong:   { name:'초롱',              art:'spinach',  side:'L', color:'#7cd05a' },
+  kuli:      { name:'쿨이',              art:'cucumber', side:'L', color:'#a8ecff' },
+  frog:      { name:'개구리 졸병',       art:'frog',     side:'R', color:'#8ac8ff' },
+  frogcap:   { name:'개굴 선장',         art:'frogcap',  side:'R', color:'#8ac8ff', big:true },
+  strider:   { name:'소금쟁이 궁수',     art:'strider',  side:'R', color:'#b8c4e8' },
+  bwcucumber:{ name:'세뇌된 쿨이',       art:'cucumber', side:'R', color:'#c890ff', vk:'evil' },
 };
 
 const PROLOGUE = [
@@ -37,22 +43,24 @@ const PROLOGUE = [
 ];
 
 const TO_BE_CONTINUED = [
-  ['narr','— 2탄 끝 · 8강 이야기는 준비 중이에요 —'],
+  ['narr','— 3탄 끝 · 준결승 이야기는 준비 중이에요 —'],
 ];
 
 const CHAPTERS = [
   { name:'1탄 · 예선: 감자 호박 수프' },
   { name:'2탄 · 본선: 콘 치즈 그라탕' },
+  { name:'3탄 · 8강: 무지개 채소 김밥' },
 ];
 
 // 스테이지 공통 수치: 뒤로 갈수록 조금씩 어려워짐
 function mk(si, o){
   return Object.assign({
-    ch: si < 10 ? 0 : 1,
-    time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : 'night',
-    nestHp: 600 + si*80,
-    mult: (1 + si*0.017) * (o.boss ? 1 : 1.08),   // 일반 스테이지 +8%
-    iv: [Math.max(2.6, 3.4 - si*0.035), Math.max(1.55, 2.2 - si*0.03)],
+    ch: si < 10 ? 0 : si < 20 ? 1 : 2,
+    time: si < 5 ? 'morning' : si < 10 ? 'noon' : si < 15 ? 'sunset' : si < 20 ? 'night' : si < 27 ? 'rain' : 'frost',
+    nestHp: si < 20 ? 600 + si*80 : 2000 + (si-20)*50,
+    // 적 강도: 탄이 바뀌면 살짝 내려서 새 적에 적응할 틈을 줌. 일반 스테이지 +8%
+    mult: (si < 20 ? 1 + si*0.017 : 1.14 + (si-20)*0.012) * (o.boss ? 1 : 1.08),
+    iv: si < 20 ? [Math.max(2.6, 3.4 - si*0.035), Math.max(1.55, 2.2 - si*0.03)] : [3.1 - (si-20)*0.02, 1.95 - (si-20)*0.015],
     ramp: 140,
     bossAt: 0.65, bossTime: 75,
   }, o);
@@ -63,6 +71,12 @@ const P1 = {aphid:1}, P2 = {aphid:5,hopper:2}, P3 = {aphid:4,hopper:3,magpie:1};
 const P6 = {aphid:3,hopper:3,rat:2,magpie:1.5}, P8 = {aphid:3,hopper:3,rat:3,magpie:2};
 const P11 = {aphid:2,hopper:3,rat:3,magpie:3};
 const P16 = {aphid:2,hopper:3,rat:3,magpie:2,ladybug:2.5}, P18 = {aphid:2,hopper:3,rat:3.5,magpie:2,ladybug:3};
+// 보스전 졸개: 원거리 적이 보스 뒤에 쌓이지 않게 비율을 낮춤
+const B10 = {aphid:3,hopper:3,rat:2,magpie:0.8}, B15 = {aphid:2,hopper:3,rat:3,magpie:1.2}, B20 = {aphid:2,hopper:3,rat:3,magpie:1,ladybug:1.2};
+const B25 = {frog:2,hopper:3,rat:2,magpie:1,snail:0.6}, B30 = {frog:2,hopper:3,mosquito:2,strider:0.8,snail:0.5,ladybug:0.5};
+// 3탄: 21~ 🔮양파 합류 → 🛡달팽이·풍뎅이 복귀 / 26~ 🗡시금치 합류 → 🏹모기떼·소금쟁이 궁수
+const P21 = {frog:2,hopper:3,rat:2,magpie:1.5,snail:0.6}, P23 = {frog:2,hopper:2,rat:2,magpie:1.5,snail:1,ladybug:1};
+const P26 = {frog:2,hopper:2,mosquito:3,strider:1.3,snail:0.8,ladybug:0.8}, P28 = {frog:2,hopper:2.5,mosquito:2,strider:1.0,snail:0.6,beetle:0.2,ladybug:0.6};
 
 const STAGES = [
   // ================= 1탄 =================
@@ -126,7 +140,7 @@ const STAGES = [
       ['deundeun','저 너머야. 느낌이 안 좋아.'],
     ],
     outro:[ ['narr','쿵… 쿵… 거대한 그림자가 다가와요.'] ] }),
-  mk(9, { title:'세뇌된 둥실', pool:P8, boss:'bwpumpkin', dish:'soup',
+  mk(9, { title:'세뇌된 둥실', pool:B10, boss:'bwpumpkin', dish:'soup',
     intro:[
       ['bwpumpkin','…보리…? 아니… 나는… 잡초대왕님의… 호박…'],
       ['bori','둥실! 정신 차려! 할머니랑 같이 키웠잖아!'],
@@ -164,7 +178,7 @@ const STAGES = [
       ['dangchan','대장이 나올 때까지 버티자.'],
     ],
     outro:[ ['narr','창고 문이 덜컹 열려요.'] ] }),
-  mk(14, { title:'깍대장의 보물창고', pool:P11, boss:'crow',
+  mk(14, { title:'깍대장의 보물창고', pool:B15, boss:'crow',
     intro:[
       ['crow','이 황금 옥수수는 내 최고의 보물이다! 얘들아, 덤벼라!'],
       ['bori','보물이 아니라 요리 재료야!'],
@@ -199,7 +213,7 @@ const STAGES = [
       ['bori','양파를 돌려줘!'],
     ],
     outro:[ ['weedking','매콤 도사여, 저 녀석들을 막아라.'] ] }),
-  mk(19, { title:'세뇌된 매콤 도사', pool:P16, boss:'bwonion', dish:'gratin',
+  mk(19, { title:'세뇌된 매콤 도사', pool:B20, boss:'bwonion', dish:'gratin',
     intro:[
       ['bwonion','흐흐흑… 슬퍼서 우는 게 아니다… 잡초대왕님을 위해… 너희를 눈물 바다에…'],
       ['bori','매콤 도사! 눈물 마법은 그렇게 쓰는 게 아니잖아!'],
@@ -210,5 +224,83 @@ const STAGES = [
       ['narr','마지막 재료 「양파 마법사」를 구출했어요! 콘 치즈 그라탕 레시피 페이지도 되찾았어요.'],
       ['weedking','흥… 본선 따위 통과해 봐야 소용없다. 8강에서 기다리마, 꼬마 농부!'],
       ['bori','좋아, 누가 이기나 해 보자! 할머니, 본선 요리 시작해요!'],
+    ]}),
+  // ================= 3탄 · 8강: 무지개 채소 김밥 =================
+  mk(20, { title:'물안개 개울', pool:P21,
+    intro:[
+      ['narr','8강 무대는 물안개 개울 마을. 그런데 며칠째 비가 그치지 않아요.'],
+      ['granny','8강 요리는 무지개 채소 김밥이란다. 시금치랑 오이가 꼭 있어야 하는데… 둘 다 사라졌대.'],
+      ['frog','개굴개굴! 이 개울은 이제 개굴 선장님 거다!'],
+      ['maekom','후후… 딱딱한 껍질 녀석들도 돌아왔군. 내 마법이면 녹일 수 있지. (🔮 마법 → 🛡 중갑에 강함)'],
+    ],
+    outro:[ ['frog','개, 개굴! 시금치는 선장님 뗏목에 묶어 뒀다고!'] ] }),
+  mk(21, { title:'빗방울 오솔길', pool:P21,
+    intro:[
+      ['narr','젖은 오솔길에 개구리 졸병들이 숨어 있어요. 앞줄을 폴짝 뛰어넘어 뒤를 노려요!'],
+      ['deundeun','뛰어넘어 오면 뒤에서 막아야 해. 내가 둘이었으면 좋겠다…'],
+    ],
+    outro:[ ['kong','개구리들이 연못 쪽으로 도망가!'] ] }),
+  mk(22, { title:'개구리 연못', pool:P23,
+    intro:[
+      ['frog','연못은 우리 안방이다! 개굴!'],
+      ['bori','비켜! 김밥 재료를 찾으러 왔어!'],
+    ],
+    outro:[ ['narr','연못 건너편에 징검다리가 이어져요. 멀리 낡은 뗏목 돛대가 보여요.'] ] }),
+  mk(23, { title:'징검다리', pool:P23,
+    intro:[
+      ['dangchan','돌이 미끄럽다. 한 줄로 차근차근 건너자.'],
+      ['frogcap','거기 꼬마 농부! 내 뗏목에 발 들이면 혀로 낚아 주마! 개굴!'],
+    ],
+    outro:[ ['narr','뗏목 위에서 녹색 잎사귀 하나가 손을 흔들어요. 「살려 줘~!」'] ] }),
+  mk(24, { title:'개굴 선장의 뗏목', pool:B25, boss:'frogcap',
+    intro:[
+      ['frogcap','이 시금치는 내 뗏목의 보물이다! 개굴개굴, 덤벼라!'],
+      ['chorong','보리야! 나 여기 있어! 묶여서 주먹을 못 쓰겠어!'],
+      ['narr','개굴 선장은 긴 혀로 맨 앞의 친구를 끌어가요. 앞줄이 끌려가도 당황하지 마세요!'],
+    ],
+    outro:[
+      ['frogcap','개, 개구울… 내 뗏목이… 가져가라!'],
+      ['chorong','휴, 살았다! 난 원래 약한데… 이상하게 맞을수록 힘이 나! 앞장은 나한테 맡겨!'],
+      ['narr','다섯 번째 재료 「시금치 권투가」를 구출했어요! 때릴수록 힘이 붙어요.'],
+      ['frogcap','오이는… 얼어붙은 폭포 동굴에 있다. 잡초대왕님이 직접 마법을 걸었지. 조심해라, 개굴.'],
+    ]}),
+  mk(25, { title:'모기떼 습지', pool:P26,
+    intro:[
+      ['narr','습지에 모기떼가 윙윙거려요. 물면 자기 체력을 회복해요!'],
+      ['chorong','날아다니는 녀석들은 내 주먹이 딱이야! 달려들면 금방이라고! (🗡 보병 → 🏹 원거리에 강함)'],
+    ],
+    outro:[ ['kong','가려워… 그래도 다 쫓아냈다!'] ] }),
+  mk(26, { title:'갈대밭 미로', pool:P26,
+    intro:[
+      ['strider','쉿… 물 위에선 우리 소금쟁이 궁수가 최고지. 쏴라!'],
+      ['pangpang','멀리서 쏘는 녀석들? 붙어 버리면 그만이야!'],
+    ],
+    outro:[ ['narr','갈대밭 끝에서 차가운 바람이 불어와요. 눈송이가 날리기 시작해요.'] ] }),
+  mk(27, { title:'폭포 아래', pool:P28,
+    intro:[
+      ['narr','폭포가 반쯤 얼어붙었어요. 비가 눈으로 바뀌었어요.'],
+      ['dungsil','추워… 이 냉기… 마법이다… 내가 세뇌됐을 때랑… 똑같은 느낌.'],
+    ],
+    outro:[ ['bori','동굴 입구가 보여! 오이가 저 안에 있어!'] ] }),
+  mk(28, { title:'얼어붙은 동굴', pool:P28,
+    intro:[
+      ['weedking','또 왔나, 꼬마 농부. 이번 재료는 얼음처럼 차갑게 만들어 두었다.'],
+      ['bori','쿨이는 원래 시원하고 착한 오이야! 돌려줘!'],
+      ['weedking','흥… 그 할머니 손주라 그런가. 고집도 똑같군.'],
+    ],
+    outro:[ ['granny','…방금 그 목소리… 설마…'] ] }),
+  mk(29, { title:'세뇌된 쿨이', pool:B30, boss:'bwcucumber', dish:'kimbap',
+    intro:[
+      ['bwcucumber','…가까이… 오지 마… 다 얼려 버릴 거야…'],
+      ['chorong','쿨이! 나야, 초롱이! 같이 김밥 되기로 했잖아!'],
+      ['narr','쿨이가 얼음 화살비를 쏘기 전에 바닥이 하얗게 빛나요. 맞으면 크게 느려지니 피하세요!'],
+    ],
+    outro:[
+      ['kuli','…따뜻해… 나… 원래 이렇게 차가운 성격 아니야… 부끄러워.'],
+      ['kuli','잡초대왕이 그랬어. 「그 할머니한테 보여 주겠다」고. 무슨 뜻일까…'],
+      ['narr','여섯 번째 재료 「오이 궁수」를 구출했어요! 레시피 한 장도 되찾았어요.'],
+      ['granny','무지개 채소 김밥 페이지구나. …얘들아, 8강 요리 시작하자.'],
+      ['bori','할머니, 아까부터 표정이 이상해요. 괜찮아요?'],
+      ['granny','…괜찮단다. 우선 김밥부터 말자꾸나!'],
     ]}),
 ];

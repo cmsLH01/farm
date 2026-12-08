@@ -164,6 +164,20 @@ html.portrait #shopList.etc{grid-template-columns:1fr}
 #resetAsk .paper{text-align:center}
 #resetAsk h2{margin:0 0 8px;font-weight:400;font-size:24px}
 #resetAsk{z-index:9}
+#party.ov{align-items:center;background:rgba(40,25,12,.55)}
+.ptpaper{max-width:500px;width:calc(100% - 24px);text-align:center}
+.ptpaper h2{margin:0;font-weight:400;font-size:26px}
+.pttitle{font-size:16px;margin:2px 0 8px;color:#8a5a2a}
+.ptenemy{background:#fff4dc;border:3px solid var(--ol);padding:6px 8px;font-size:15px;line-height:1.5;margin-bottom:10px}
+.ptenemy small{font-size:13px;color:#6a4a2a}
+.ptlist{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.ptu{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;background:#e8dcc8;font-size:12px;line-height:1.3;opacity:.7}
+.ptu canvas{border:3px solid var(--ol)}
+.ptu.on{background:#fff;opacity:1;box-shadow:0 0 0 3px #ffd24a inset;transform:translateY(-2px)}
+.ptn{position:absolute;left:3px;top:3px;background:#ffd24a;border:2px solid var(--ol);font-style:normal;width:18px;line-height:16px;font-size:12px}
+.ptcount{align-self:center;font-size:18px;margin-right:6px}
+#ptGo{background:#8ee06a}
+#ptGo:disabled{background:#c8c0b0}
 #resetAsk .paper{max-width:330px}
 #resetAsk p{line-height:1.5}
 #raYes{background:#f08a6a}
@@ -300,9 +314,19 @@ html.portrait .sk .sic{width:40px;height:40px}
 
     <div class="ov" id="ending">
       <div class="endcard">
-        <div class="logo"><span class="s">2탄 끝 · TO BE CONTINUED</span><h1>보리 <b>키친</b></h1></div>
-        <p>예선·본선 통과! 감자 호박 수프와 콘 치즈 그라탕 완성!<br>8강 이야기는 다음 탄에서 이어져요.</p>
+        <div class="logo"><span class="s">3탄 끝 · TO BE CONTINUED</span><h1>보리 <b>키친</b></h1></div>
+        <p>예선·본선·8강 통과!<br>감자 호박 수프, 콘 치즈 그라탕, 무지개 채소 김밥 완성!<br>준결승 이야기는 다음 탄에서 이어져요.</p>
         <button id="endBtn">지도로 돌아가기</button>
+      </div>
+    </div>
+
+    <div class="ov" id="party">
+      <div class="paper ptpaper">
+        <h2>출전 편성</h2>
+        <div id="ptTitle" class="pttitle"></div>
+        <div id="ptEnemy" class="ptenemy"></div>
+        <div id="ptList" class="ptlist"></div>
+        <div class="rbtns"><span id="ptCount" class="ptcount">6 / 6</span><button id="ptGo">출발!</button><button id="ptBack">지도로</button></div>
       </div>
     </div>
 
@@ -327,8 +351,8 @@ html.portrait .sk .sic{width:40px;height:40px}
     <div class="row" id="ctrl">
       <button class="mv" id="mvL" aria-label="왼쪽">◀</button>
       <div id="skills">
-        <button class="sk" id="sk_water"><span class="sic"></span><b class="lbl">회복 <i class="scost">40</i></b><span>물뿌리개<small>Q · 햇빛 40</small></span><div class="cd"></div></button>
-        <button class="sk" id="sk_compost"><span class="sic"></span><b class="lbl">폭탄 <i class="scost">50</i></b><span>퇴비 폭탄<small>W · 햇빛 50</small></span><div class="cd"></div></button>
+        <button class="sk" id="sk_water"><span class="sic"></span><b class="lbl">회복 <i class="scost">30</i></b><span>물뿌리개<small>Q · 햇빛 30</small></span><div class="cd"></div></button>
+        <button class="sk" id="sk_compost"><span class="sic"></span><b class="lbl">폭탄 <i class="scost">35</i></b><span>퇴비 폭탄<small>W · 햇빛 35</small></span><div class="cd"></div></button>
         <button class="sk" id="sk_sun"><span class="sic"></span><b class="lbl">햇빛+</b><span>햇빛 강화<small id="sunInfo">E</small></span></button>
         <button class="sk mini" id="sk_speed" title="2배속">▶▶<b class="lbl">2배</b></button>
         <button class="sk mini" id="sk_pause" title="일시정지">Ⅱ<b class="lbl">멈춤</b></button>

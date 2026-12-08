@@ -27,9 +27,11 @@ const UNITS = {
   potato:  { name:'감자 방패병', art:'potato',  cost:45,  cd:4,   hp:280, atk:7,  range:26,  speed:38, rate:1.2, scale:0.92, ad:0.4,  desc:'든든한 방패 탱커' },
   corn:    { name:'옥수수 포병', art:'corn',    cost:60,  cd:5,   hp:70,  atk:17, range:230, speed:46, rate:1.6, scale:0.85, ad:0.4,  proj:'pop', desc:'멀리서 팝콘 포탄' },
   onion:   { name:'양파 마법사', art:'onion',   cost:85,  cd:8,   hp:80,  atk:25, range:180, speed:42, rate:2.2, scale:0.85, ad:0.5,  proj:'orb', splash:60, desc:'눈물 마법 광역 공격' },
+  spinach: { name:'시금치 권투가', art:'spinach', cost:50, cd:3, hp:150, atk:13, range:26, speed:52, rate:0.9, scale:0.9, ad:0.32, desc:'때릴수록 힘이 붙는 권투가' },
+  cucumber:{ name:'오이 궁수',   art:'cucumber', cost:75, cd:6, hp:72, atk:22, range:290, speed:44, rate:1.8, scale:0.88, ad:0.42, proj:'icearrow', desc:'가장 멀리 쏘는 얼음 화살' },
   pumpkin: { name:'호박 골렘',   art:'pumpkin', cost:160, cd:18,  hp:900, atk:48, range:42,  speed:30, rate:1.9, scale:0.95, ad:0.7,  splash:50, shake:4, desc:'느리지만 최강의 거인' },
 };
-const UNIT_ORDER = ['sprout','carrot','potato','corn','onion','pumpkin'];
+const UNIT_ORDER = ['sprout','carrot','potato','corn','onion','pumpkin','spinach','cucumber'];
 // ---------- 병과 상성: 🗡보병 → 🏹원거리 → 🔮마법 → 🛡중갑 → 🗡보병 (유리 ×1.5 / 불리 ×0.7), 보스·보리는 상성 없음 ----------
 const CLS = {
   inf: { icon:'🗡', name:'보병' }, rng: { icon:'🏹', name:'원거리' },
@@ -43,7 +45,7 @@ const CLS_IMG = {}; for (const c in CLS_SRC){ const im = new Image(); im.src = C
 // 대사 속 이모지 → 픽셀 마크
 const EMO2CI = { '🗡':'inf', '🏹':'rng', '🔮':'mag', '🛡':'arm' };
 const withCi = s => s.replace(/🗡|🏹|🔮|🛡/g, m => ci(EMO2CI[m]));
-const CLS_OF = { sprout:'inf', carrot:'inf', potato:'arm', pumpkin:'arm', corn:'rng', onion:'mag',
+const CLS_OF = { sprout:'inf', carrot:'inf', potato:'arm', pumpkin:'arm', corn:'rng', onion:'mag', spinach:'inf', cucumber:'rng', frog:'inf', mosquito:'rng', strider:'rng',
   aphid:'inf', hopper:'inf', rat:'inf', magpie:'rng', ladybug:'mag', snail:'arm', beetle:'arm' };
 const WEAK_TO = c => Object.keys(BEATS).find(k => BEATS[k] === c);
 function clsMul(a, d){
@@ -57,7 +59,7 @@ const VARIANTS = {
   legend: { name:'유니크', icon:'◆', mul:2.2, chance:0.015, col:'#f0c8ff', bg:'#5a2a8a' },
 };
 // 구출한 재료가 합류하는 시점 (클리어한 스테이지 수)
-const UNLOCK_AT = { sprout:0, carrot:0, potato:5, pumpkin:10, corn:15, onion:20 };
+const UNLOCK_AT = { sprout:0, carrot:0, potato:5, pumpkin:10, corn:15, onion:20, spinach:25, cucumber:30 };
 const unitAvail = k => UNLOCK_AT[k] <= Math.max(G ? G.si : 0, SAVE.cleared);
 const ENEMIES = {
   aphid:    { name:'진딧물',     art:'aphid',    hp:34,   atk:5,  range:22,  speed:62, rate:0.8, scale:0.9,  reward:4,   ad:0.3 },
@@ -65,12 +67,17 @@ const ENEMIES = {
   snail:    { name:'철갑 달팽이', art:'snail',    hp:240,  atk:9,  range:28,  speed:22, rate:1.3, scale:0.9,  reward:10,  ad:0.4 },
   rat:      { name:'들쥐 도둑',   art:'rat',      hp:100,  atk:16, range:30,  speed:70, rate:0.9, scale:0.85, reward:9,   ad:0.3 },
   magpie:   { name:'까치 졸개',   art:'magpie',   hp:68,   atk:12, range:170, speed:55, rate:1.7, scale:0.9,  reward:9,   ad:0.4, proj:'acorn' },
-  ladybug:  { name:'무당벌레 주술사', art:'ladybug', hp:62, atk:15, range:160, speed:42, rate:1.9, scale:0.9, reward:9, ad:0.45, proj:'spell', splash:28 },
+  ladybug:  { name:'무당벌레 주술사', art:'ladybug', hp:62, atk:15, range:145, speed:42, rate:1.9, scale:0.9, reward:9, ad:0.45, proj:'spell' },
+  frog:     { name:'개구리 졸병',   art:'frog',     hp:100, atk:12, range:26,  speed:58, rate:1.1, scale:0.9, reward:10, ad:0.32, hop:true },
+  mosquito: { name:'모기떼',       art:'mosquito', hp:42,  atk:7,  range:50,  speed:80, rate:1.0, scale:0.85, reward:7, ad:0.3, drain:0.3 },
+  strider:  { name:'소금쟁이 궁수', art:'strider',  hp:58,  atk:12, range:150, speed:70, rate:1.6, scale:0.9, reward:9, ad:0.4, proj:'arrow' },
+  frogcap:  { name:'개굴 선장',     art:'frogcap',  hp:2150, atk:28, range:44, speed:24, rate:1.6, scale:1.0, reward:200, ad:0.5, boss:true },
+  bwcucumber:{ name:'세뇌된 쿨이',  art:'cucumber', hp:2100, atk:22, range:280, speed:20, rate:1.7, scale:1.0, reward:230, ad:0.45, boss:true, pk:0.72, tint:'evil', proj:'icearrow' },
   beetle:   { name:'장수풍뎅이',  art:'beetle',   hp:440,  atk:30, range:38,  speed:30, rate:1.6, scale:0.95, reward:18,  ad:0.45, splash:30 },
   mole:     { name:'두더지 장군 굴파', art:'mole', hp:1700, atk:33, range:56, speed:20, rate:1.5, scale:1.0, reward:120, ad:0.5, splash:45, boss:true },
-  crow:     { name:'깍대장',      art:'crow',     hp:2425, atk:26, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
-  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1750, atk:32, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
-  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2425, atk:24, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
+  crow:     { name:'깍대장',      art:'crow',     hp:2230, atk:26, range:200, speed:22, rate:1.5, scale:1.0,  reward:150, ad:0.45, proj:'coin', splash:40, boss:true },
+  bwpumpkin:{ name:'세뇌된 둥실', art:'pumpkin', hp:1600, atk:32, range:60, speed:18, rate:1.9, scale:1.0, reward:160, ad:0.7, splash:60, boss:true, pk:0.72, tint:'evil', shake:5 },
+  bwonion:  { name:'세뇌된 매콤 도사', art:'onion', hp:2230, atk:24, range:220, speed:20, rate:1.8, scale:1.0, reward:220, ad:0.5, splash:60, boss:true, pk:0.72, tint:'evil', proj:'orb' },
   weedking: { name:'잡초대왕',    art:'weedking', hp:3200, atk:32, range:90, speed:14, rate:1.7, scale:1.0,  reward:300, ad:0.6, splash:70, boss:true },
 };
 const SC = 1.32;
@@ -85,6 +92,8 @@ const EQ_SETS = {
         val:{ helm:0.15, armor:0.10, weapon:0.20, shield:0.15, boots:0.15 } },
   on: { name:'양파', si:19, col:'#b47ad8', items:{ helm:'양파 투구', armor:'양파 갑옷', weapon:'양파 대검', shield:'양파 방패', boots:'양파 장화' },
         val:{ helm:0.30, armor:0.20, weapon:0.40, shield:0.25, boots:0.30 } },
+  cu: { name:'오이 서리', si:29, col:'#a8ecff', items:{ helm:'서리 투구', armor:'서리 갑옷', weapon:'고드름 검', shield:'얼음 방패', boots:'서리 장화' },
+        val:{ helm:0.42, armor:0.26, weapon:0.55, shield:0.30, boots:0.40 } },
 };
 const EQ_DESC = {
   helm:   v => `보리 체력 +${Math.round(v*100)}%`,
@@ -96,7 +105,7 @@ const EQ_DESC = {
 const eqVal = slot => { const s = SAVE.equip[slot]; return s ? EQ_SETS[s].val[slot] : 0; };
 const eqSig = () => EQ_SLOTS.map(s => SAVE.equip[s.k] || '-').join('');
 const heroSpeed = () => HERO_BASE.speed * (1 + eqVal('boots'));
-const heroRespawn = () => HERO_BASE.respawn - (SAVE.equip.boots === 'on' ? 2 : SAVE.equip.boots === 'pk' ? 1 : 0);
+const heroRespawn = () => HERO_BASE.respawn - ({ pk:1, on:2, cu:2.5 }[SAVE.equip.boots] || 0);
 // 보스 드롭: 그 세트에서 아직 없는 칸 중 하나를 무작위로
 function rollEquip(setKey){
   const missing = EQ_SLOTS.map(s => s.k).filter(k => !SAVE.items.includes(setKey + '_' + k));
@@ -122,13 +131,14 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
-const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:3, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, water:1, compost:1, sun:1 } });
+const freshSave = () => ({ cleared:0, stars:[], seeds:0, gold:0, tree:{}, items:[], equip:{}, econ:3, seenPrologue:false, lv:{ hero:1, sprout:1, carrot:1, potato:1, corn:1, onion:1, pumpkin:1, spinach:1, cucumber:1, water:1, compost:1, sun:1 } });
 let SAVE = store.get('bori3_save') || freshSave();
 SAVE.tree = SAVE.tree || {}; SAVE.gold = SAVE.gold || 0; SAVE.items = SAVE.items || []; SAVE.equip = SAVE.equip || {};
 // 스킬 3종(회복·폭탄·햇빛+)은 강화 없음: 항상 기본 효과
 SAVE.lv.water = 1; SAVE.lv.compost = 1; SAVE.lv.sun = 1; SAVE.lv.hero = 1;
+for (const k of ['spinach','cucumber']) SAVE.lv[k] = SAVE.lv[k] || 1;
 // ---- 경제 v2: 씨앗 = 별 3개 처음 달성마다 1개(기본 강화 1칸), 황금 씨앗 = 중간보스 1 · 스테이지 보스 2 (특성·각성 1칸)
-const BOSS_GOLD = { 4:1, 9:2, 14:1, 19:2 };
+const BOSS_GOLD = { 4:1, 9:2, 14:1, 19:2, 24:1, 29:2 };
 function grantedSeeds(){ return SAVE.stars.filter(s => s >= 3).length; }
 function grantedGold(){ let n = 0; for (const k in BOSS_GOLD) if (SAVE.cleared > +k) n += BOSS_GOLD[k]; return n; }
 function resetTree(){   // 무료 초기화: 쓴 씨앗·황금 씨앗을 모두 돌려받음
@@ -154,6 +164,8 @@ const TRAITS = {
   pumpkin: { A:{ name:'지진',      desc:'내려찍기 범위 +50%, 맞은 적 0.8초 기절' },        B:{ name:'씨앗 폭발', desc:'쓰러질 때 폭발하고 새싹콩 2마리 등장' } },
   corn:    { A:{ name:'팝콘 산탄', desc:'한 번에 3발 발사 (한 발당 70% 피해)' },           B:{ name:'버터 탄',   desc:'맞은 적이 2초 동안 느려짐' } },
   onion:   { A:{ name:'눈물 홍수', desc:'공격 범위 +50%' },                              B:{ name:'매운 눈물', desc:'맞은 적이 3초 동안 계속 피해' } },
+  spinach: { A:{ name:'근성',      desc:'힘을 최대 8겹까지 쌓음 (기본 5겹)' },            B:{ name:'연타',      desc:'때릴 때마다 힘이 2겹씩 쌓임' } },
+  cucumber:{ A:{ name:'관통 화살', desc:'화살이 뒤에 있는 적 1명도 꿰뚫음 (70% 피해)' },   B:{ name:'한파',      desc:'느려짐이 더 강하고 4초로 늘어남' } },
 };
 const AWAKE = { name:'각성', desc:'체력·공격 +25%<br>황금 테두리 · 레어·유니크 확률 2배' };
 const TRAIT_GOLD = 1, AWAKE_GOLD = 3;   // 각성은 마지막 단계: Lv5 + 특성 필요
@@ -169,7 +181,7 @@ let G = null, TALK = null, speed = 1;
 const keys = { left:false, right:false };
 
 function show(id, on){ $(id).classList.toggle('on', on); }
-function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
+function hideAll(){ ['title','map','shop','result','pause','resetAsk','talkBox','hud','ending','party'].forEach(id => show(id,false)); document.documentElement.classList.remove('inbattle'); }
 
 // ---------- 아이콘 ----------
 function iconCanvas(art, size=84, bg){
@@ -178,7 +190,7 @@ function iconCanvas(art, size=84, bg){
   drawIcon(x, art, size, bg);
   return c;
 }
-const ICON_FIT = { hero:[0.92,104], sprout:[1.25,86], carrot:[1.05,88], potato:[1.2,86], corn:[1.1,86], onion:[1.0,80], pumpkin:[0.85,74], granny:[0.92,98] };
+const ICON_FIT = { hero:[0.92,104], spinach:[1.05,84], cucumber:[1.0,80], sprout:[1.25,86], carrot:[1.05,88], potato:[1.2,86], corn:[1.1,86], onion:[1.0,80], pumpkin:[0.85,74], granny:[0.92,98] };
 function drawIcon(x, art, size, bg){
   const s = size/84;
   if (bg !== false){
@@ -279,13 +291,52 @@ function toMap(){
     el.appendChild(row);
   });
   show('map', true);
+  const nx = el.querySelector('.node.next'); if (nx) nx.scrollIntoView({ block:'center' });
 }
 $('btnShop').onclick = toShop;
 $('btnTitle').onclick = toTitle;
 
 function goStage(si){
   const st = STAGES[si];
-  startTalk(st.intro, st.time, () => startBattle(si), CHAPTERS[st.ch].name + ` · ${si+1}. ${st.title}`);
+  const go = () => startTalk(st.intro, st.time, () => startBattle(si), CHAPTERS[st.ch].name + ` · ${si+1}. ${st.title}`);
+  if (availUnits(si).length > 6) showParty(si, go); else go();
+}
+// ---------- 출전 편성: 채소가 6명을 넘으면 6명 고르기 ----------
+const CARD_BG = { sprout:'#d8f5b8', carrot:'#ffe0c0', potato:'#f5ddb8', corn:'#fff2a8', onion:'#ecd8ff', pumpkin:'#ffd8b0', spinach:'#c8f0c0', cucumber:'#d0f4ff' };
+const availUnits = si => UNIT_ORDER.filter(k => UNLOCK_AT[k] <= Math.max(si, SAVE.cleared));
+function partyFor(si){
+  const av = availUnits(si);
+  if (av.length <= 6) return [...av, ...UNIT_ORDER.filter(k => !av.includes(k))].slice(0, 6);
+  const p = (SAVE.party || []).filter(k => av.includes(k));
+  for (const k of av) if (p.length < 6 && !p.includes(k)) p.push(k);
+  return p.slice(0, 6);
+}
+function showParty(si, go){
+  hideAll(); mode = 'party';
+  const st = STAGES[si], av = availUnits(si);
+  let pick = partyFor(si);
+  const ecl = [...new Set(Object.keys(st.pool).map(k => CLS_OF[k]).filter(Boolean))];
+  $('ptTitle').textContent = `${si+1}. ${st.title}`;
+  $('ptEnemy').innerHTML = `이번 적: ${ecl.map(c => ci(c) + CLS[c].name).join(' · ')}` +
+    `<br><small>${ecl.map(c => `${ci(c)}${CLS[c].name} 적에는 ${ci(WEAK_TO(c))}${CLS[WEAK_TO(c)].name}이 유리`).join('<br>')}</small>`;
+  const draw = () => {
+    const el = $('ptList'); el.innerHTML = '';
+    for (const k of av){
+      const on = pick.includes(k), b = document.createElement('button');
+      b.className = 'ptu' + (on ? ' on' : '');
+      b.appendChild(iconCanvas(UNITS[k].art, 48, CARD_BG[k]));
+      const t = document.createElement('span'); t.innerHTML = `${UNITS[k].name}<br>${ci(CLS_OF[k])} ${CLS[CLS_OF[k]].name}`; b.appendChild(t);
+      if (on){ const n = document.createElement('i'); n.className = 'ptn'; n.textContent = pick.indexOf(k) + 1; b.appendChild(n); }
+      b.onclick = () => { if (on) pick = pick.filter(x => x !== k); else if (pick.length < 6) pick.push(k); draw(); };
+      el.appendChild(b);
+    }
+    $('ptCount').textContent = `${pick.length} / 6`;
+    $('ptGo').disabled = pick.length !== 6;
+  };
+  draw();
+  $('ptGo').onclick = () => { if (pick.length !== 6) return; SAVE.party = pick.slice(); persist(); go(); };
+  $('ptBack').onclick = toMap;
+  show('party', true);
 }
 
 // ---------- 상점 ----------
@@ -400,7 +451,7 @@ function renderEquip(el){
   const top = document.createElement('div'); top.className = 'eqtop';
   top.appendChild(heroPreview(100));
   const tip = document.createElement('div'); tip.className = 'eqnote';
-  tip.innerHTML = `<b>보리 장비</b><span>10스테이지 → 호박 세트<br>20스테이지 → 양파 세트</span><span>보스를 이길 때마다<br>없는 장비 1개가 나와요.<br>끼면 보리 모습이 바뀌어요.</span>`;
+  tip.innerHTML = `<b>보리 장비</b><span>10스테이지 → 호박 세트<br>20스테이지 → 양파 세트<br>30스테이지 → 오이 서리 세트</span><span>보스를 이길 때마다<br>없는 장비 1개가 나와요.<br>끼면 보리 모습이 바뀌어요.</span>`;
   top.appendChild(tip); el.appendChild(top);
   for (const sl of EQ_SLOTS){
     const row = document.createElement('div'); row.className = 'eqrow';
@@ -524,18 +575,19 @@ const waterCd = () => 13 - (SAVE.lv.water-1)*1;
 const waterHeal = () => 0.35 + (SAVE.lv.water-1)*0.07;
 const compostCd = () => 15;
 // 회복·폭탄도 햇빛을 씀 (소환과 같은 주머니)
-const WATER_SUN = 40, COMPOST_SUN = 50;
+const WATER_SUN = 30, COMPOST_SUN = 35;
 function paySun(n){ if (G.sun < n){ text(G.hero.x, GROUND - 130, '햇빛 부족!', '#ffb0a0', 20); SFX.play('click'); return false; } G.sun -= n; return true; }
 const compostDmg = () => 90 * (1 + 0.3*(SAVE.lv.compost-1));
 
 function buildCards(){
   const el = $('cards'); el.innerHTML = '';
-  UNIT_ORDER.forEach((k, i) => {
+  G.party = partyFor(G.si);
+  G.party.forEach((k, i) => {
     const d = UNITS[k], locked = !unitAvail(k);
     const b = document.createElement('button'); b.className = 'card' + (locked?' locked':'');
     b.dataset.k = k;
     if (!locked){
-      b.appendChild(iconCanvas(d.art, PORTRAIT ? 54 : 56, ['#d8f5b8','#ffe0c0','#f5ddb8','#fff2a8','#ecd8ff','#ffd8b0'][i]));
+      b.appendChild(iconCanvas(d.art, PORTRAIT ? 54 : 56, CARD_BG[k]));
       const info = document.createElement('div'); info.className = 'cinfo';
       info.innerHTML = `<span class="cname">${d.name}</span><span class="ccost"><i class="sunico"></i>${unitCost(k)}</span>`;
       b.appendChild(info);
@@ -601,7 +653,8 @@ function startSurge(){
   G.surgeQ = [];
   for (let i = 0; i < n; i++) G.surgeQ.push({ t: i*0.35, k: pickWeighted(st.pool) });
   // 정예: 무리 중 가장 단단한 종류 (체력 2.2배, 공격 1.3배, 더 크게, 잡으면 햇빛 듬뿍)
-  const ek = Object.keys(st.pool).sort((a,b) => ENEMIES[b].hp - ENEMIES[a].hp)[0];
+  const cand = Object.keys(st.pool).filter(k => !HEAVY[k]);   // 원래 단단한 달팽이·풍뎅이는 정예에서 뺌
+  const ek = (cand.length ? cand : Object.keys(st.pool)).sort((a,b) => ENEMIES[b].hp - ENEMIES[a].hp)[0];
   G.surgeQ.push({ t: n*0.35 + 0.2, k: ek, elite: true, hm: 2.2, am: 1.3 });
 }
 function stepSurge(dt){
@@ -657,6 +710,7 @@ function damage(t, d, src){
   if (t.dizzy > 0) d *= 1.5;
   const cm = CURSRC && CURSRC.side !== t.side ? clsMul(CURSRC, t) : 1;
   d *= cm;
+  if (CURSRC && CURSRC.def && CURSRC.def.drain && CURSRC.hp > 0) CURSRC.hp = Math.min(CURSRC.maxHp, CURSRC.hp + d*CURSRC.def.drain);
   t.hp -= d; t.flash = 0.1;
   if (t.thorns && CURSRC && CURSRC.side !== t.side && !CURSRC.isBuilding){ CURSRC.hp -= d*0.25; CURSRC.flash = 0.1; }
   if (!t.isBuilding){
@@ -696,6 +750,12 @@ function doHit(u){
   if (tr === 'A' && (k === 'pumpkin' || k === 'onion')) splash *= 1.5;
   if (tr === 'B' && k === 'sprout'){ u.hits = (u.hits||0) + 1; if (u.hits % 3 === 0){ atk *= 2; text(t.x, t.y - 70, '완두 검술!', '#c8f08a', 15); } }
   if (u.firstHit){ u.firstHit = false; atk *= 2; text(t.x, t.y - 70, '돌진!', '#ffb060', 15); }
+  if (k === 'spinach' && u.side === 1){   // 때릴수록 힘 +10%씩
+    const mx = tr === 'A' ? 8 : 5, before = u.pw || 0;
+    u.pw = Math.min(mx, before + (tr === 'B' ? 2 : 1));
+    atk *= 1 + 0.1*u.pw;
+    if (u.pw === mx && before < mx) text(u.x, u.y - 80, '힘 최대!', '#8ef07a', 15);
+  }
   if (d.proj){
     const sy = u.y - 38*(d.scale||1)*SC - (u.boss?50:0) - (u.kind==='magpie'?30:0);
     SFX.play(d.proj === 'orb' ? 'magic' : 'shoot', 0.08);
@@ -706,7 +766,12 @@ function doHit(u){
       atk *= 0.7;
     }
     for (const tg of targets) G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:tg, tx:tg.x, ty:(tg.isBuilding?GROUND-50:tg.y-20), t:0, dur:clamp(Math.abs(tg.x-u.x)/380,0.25,0.7), dmg:atk, splash, side:u.side, src:u,
-      slow: tr === 'B' && k === 'corn', dot: tr === 'B' && k === 'onion' ? atk*0.3 : 0 });
+      slow: (tr === 'B' && k === 'corn') || k === 'cucumber' ? (k === 'cucumber' && tr === 'B' ? 4 : 2) : 0, slowHard: k === 'cucumber' && tr === 'B',
+      dot: tr === 'B' && k === 'onion' ? atk*0.3 : 0 });
+    if (k === 'cucumber' && tr === 'A' && !t.isBuilding){
+      const behind = foesOf(u.side).filter(f => f !== t && !f.isBuilding && (f.x - t.x)*u.side >= 0 && (f.x - t.x)*u.side <= 90).sort((a,b) => Math.abs(a.x-t.x) - Math.abs(b.x-t.x))[0];
+      if (behind) G.projs.push({ kind:d.proj, sx:u.x + 14*u.side, sy, target:behind, tx:behind.x, ty:behind.y-20, t:0, dur:clamp(Math.abs(behind.x-u.x)/380,0.25,0.75), dmg:atk*0.7, splash:0, side:u.side, src:u, slow:2 });
+    }
   } else {
     CURSRC = u;
     hit(t, atk, splash, u.side, d.shake || u.boss ? 12 : 0);
@@ -738,8 +803,13 @@ function stepUnit(u, dt){
   }
   u.timer -= dt;
   const t = findTarget(u, d.range + (d.proj ? 0 : u.rj));
+  if (t && d.hop && !u.hopped && !t.isBuilding && !t.isHero){   // 개구리: 앞줄을 한 번 뛰어넘어 뒷줄로
+    u.hopped = true; u.x += u.side * 80; u.hopT = 0.35;
+    fx({ type:'dirt', x:u.x, y:GROUND, dur:0.5 }); text(u.x, u.y - 70, '폴짝!', '#9ef07a', 15);
+    return;
+  }
   if (t){ u.moving = false; if (u.timer <= 0){ u.timer = d.rate; startAttack(u); } }
-  else { const sp = d.speed * (u.slowT > 0 ? 0.55 : 1) * (u.dash > 0 ? 2 : 1); u.moving = true; u.x += u.side * sp * dt; u.walk += dt * (6 + sp*0.06); }
+  else { const sp = d.speed * (u.slowT > 0 ? (u.slowHard ? 0.35 : 0.55) : 1) * (u.dash > 0 ? 2 : 1); u.moving = true; u.x += u.side * sp * dt; u.walk += dt * (6 + sp*0.06); }
 }
 
 function bossAI(u, dt){
@@ -794,6 +864,34 @@ function bossAI(u, dt){
       for (let i=0;i<3;i++) spawnEnemy('magpie', u.x + 20 + i*20);
       spawnEnemy('beetle', u.x + 40);
       text(u.x, GROUND - 200, '흐흑… 다들 나와라…', '#c8a8ff', 22);
+    }
+  } else if (u.boss === 'frogcap'){   // 개굴 선장: 혀로 맨 앞 친구를 끌어와 한 방, 체력 절반에 졸병 호출
+    if (u.bt <= 0){
+      u.bt = 8;
+      const tg = G.allies.filter(a => !a.isBuilding && Math.abs(a.x - u.x) < 340).sort((a,b) => b.x - a.x)[0];
+      if (tg){
+        text(u.x, GROUND - 170, '혀 낚시!', '#ff8aa0', 22);
+        fx({ type:'tongue', x:u.x, x2:tg.x, y:u.y - 50, dur:0.4 });
+        tg.x = u.x - 40; tg.stun = 0.6; damage(tg, 60*m);
+      }
+    }
+    if (!u.summoned && u.hp < u.maxHp*0.5){
+      u.summoned = true;
+      for (let i=0;i<3;i++) spawnEnemy('frog', u.x + 20 + i*24);
+      text(u.x, GROUND - 200, '얘들아, 뛰어라!', '#9ef07a', 22);
+    }
+  } else if (u.boss === 'bwcucumber'){   // 세뇌된 쿨이: 얼음 화살비 (맞으면 크게 느려짐), 체력 절반에 소금쟁이 호출
+    if (u.bt <= 0){
+      u.bt = 8;
+      const tgs = alliesAndHero().slice().sort(() => Math.random() - 0.5).slice(0, 4);
+      if (!tgs.length) tgs.push(G.hero);
+      for (const tg of tgs) G.warns.push({ x:clamp(tg.x + rand(-20,20), G.barn.x + 100, G.nest.x - 100), r:50, t:-rand(0,0.5), dur:1.2, dmg:32*m, slow:3, ice:true });
+      text(u.x, GROUND - 170, '얼음 화살비!', '#a8ecff', 22);
+    }
+    if (!u.summoned && u.hp < u.maxHp*0.5){
+      u.summoned = true;
+      for (let i=0;i<3;i++) spawnEnemy('strider', u.x + 20 + i*24);
+      text(u.x, GROUND - 200, '…차가워… 아무것도… 안 느껴져…', '#a8ecff', 20);
     }
   } else if (u.boss === 'weedking'){
     if (u.bt <= 0){
@@ -874,7 +972,7 @@ function update(dt){
         for (const e of G.enemies) if (!e.hidden && !e.boss && Math.abs(e.x - p.tx) <= 120) e.x += 18;
       } else if (p.target.hp > 0 && !p.target.hidden){
         CURSRC = p.src || null; hit(p.target, p.dmg, p.splash, p.side); CURSRC = null;
-        if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow) f.slowT = 2; if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
+        if (p.slow || p.dot){ for (const f of foesOf(p.side)) if (!f.isBuilding && (f === p.target || Math.abs(f.x - p.target.x) <= p.splash)){ if (p.slow){ f.slowT = Math.max(f.slowT||0, p.slow); f.slowHard = !!p.slowHard; } if (p.dot){ f.dotT = 3; f.dotDps = p.dot; } } }
       }
       else if (p.splash > 0) hit({ x:p.tx, y:p.ty+20, dummy:true }, p.dmg, p.splash, p.side);
     }
@@ -886,8 +984,8 @@ function update(dt){
     w.t += dt;
     if (w.t >= w.dur && !w.done){
       w.done = true; G.shake = 8;
-      for (const f of alliesAndHero()) if (Math.abs(f.x - w.x) <= w.r) damage(f, w.dmg);
-      fx({ type:'thorns', x:w.x, r:w.r, dur:0.7 });
+      for (const f of alliesAndHero()) if (Math.abs(f.x - w.x) <= w.r){ damage(f, w.dmg); if (w.slow){ f.slowT = w.slow; f.slowHard = true; } }
+      fx({ type: w.ice ? 'icefx' : 'thorns', x:w.x, r:w.r, dur:0.7 });
     }
   }
   G.warns = G.warns.filter(w => !w.done);
@@ -988,9 +1086,10 @@ $('resMap').onclick = () => { show('result', false); toMap(); };
 // ---------- 픽셀 스프라이트 캐시 ----------
 const BOUNDS = { judgeRice:[-40,-96,40,8], judgeTomato:[-40,-70,40,8], judgeEggplant:[-38,-80,38,8], hero:[-44,-102,84,8], granny:[-40,-96,50,8], sprout:[-36,-82,62,8], carrot:[-36,-96,100,8], potato:[-36,-70,62,8], corn:[-36,-84,66,8], onion:[-36,-96,48,8],
   pumpkin:[-56,-80,76,8], aphid:[-26,-52,36,8], hopper:[-30,-80,48,8], snail:[-34,-60,38,8], rat:[-36,-72,48,8], magpie:[-40,-90,40,8], ladybug:[-34,-78,48,8], beetle:[-30,-80,42,8],
-  mole:[-48,-80,72,8], crow:[-50,-86,58,8], weedking:[-50,-90,120,8] };
-const PIXK = { judgeRice:0.42, judgeTomato:0.42, judgeEggplant:0.42, hero:0.4, granny:0.4, sprout:0.42, carrot:0.4, potato:0.42, corn:0.4, onion:0.4, pumpkin:0.44, aphid:0.46, hopper:0.42, snail:0.44, rat:0.42, magpie:0.42, ladybug:0.44, beetle:0.44, mole:0.58, crow:0.58, weedking:0.6 };
-const HEADTOP = { hero:-76, sprout:-74, carrot:-84, potato:-64, corn:-76, onion:-80, pumpkin:-74 };
+  mole:[-48,-80,72,8], crow:[-50,-86,58,8], weedking:[-50,-90,120,8],
+  spinach:[-36,-92,78,8], cucumber:[-36,-96,72,8], frog:[-30,-62,48,8], frogcap:[-34,-76,52,8], mosquito:[-40,-90,46,8], strider:[-42,-60,50,8] };
+const PIXK = { judgeRice:0.42, judgeTomato:0.42, judgeEggplant:0.42, hero:0.4, granny:0.4, sprout:0.42, carrot:0.4, potato:0.42, corn:0.4, onion:0.4, pumpkin:0.44, aphid:0.46, hopper:0.42, snail:0.44, rat:0.42, magpie:0.42, ladybug:0.44, beetle:0.44, mole:0.58, crow:0.58, weedking:0.6, spinach:0.42, cucumber:0.4, frog:0.44, frogcap:0.6, mosquito:0.44, strider:0.44 };
+const HEADTOP = { hero:-76, spinach:-86, cucumber:-90, sprout:-74, carrot:-84, potato:-64, corn:-76, onion:-80, pumpkin:-74 };
 const NF = 6, IDLE_P = 2.094;
 const SPRC = new Map();
 const OUTC = [43,28,26];
@@ -1178,6 +1277,7 @@ function drawProj(p, camX){
   ctx.save(); ctx.translate(x,y); ctx.strokeStyle = ART.OL; ctx.lineWidth = 2;
   if (p.kind === 'pop'){ ctx.fillStyle = '#fffaf0'; for (const [dx,dy,r] of [[0,0,5],[4,-3,4],[-3,-3,3.6],[2,3,3.4]]){ ctx.beginPath(); ctx.arc(dx,dy,r,0,Math.PI*2); ctx.fill(); ctx.stroke(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(-1,2,1.6,0,Math.PI*2); ctx.fill(); }
   else if (p.kind === 'orb'){ const g = ctx.createRadialGradient(0,0,0,0,0,14); g.addColorStop(0,'rgba(220,255,200,1)'); g.addColorStop(1,'rgba(160,240,120,0)'); ctx.fillStyle=g; ctx.fillRect(-14,-14,28,28); ctx.fillStyle='#a8ecff'; ctx.beginPath(); ctx.moveTo(0,-8); ctx.quadraticCurveTo(6,0,0,5); ctx.quadraticCurveTo(-6,0,0,-8); ctx.fill(); ctx.stroke(); }
+  else if (p.kind === 'icearrow' || p.kind === 'arrow'){ const ice = p.kind === 'icearrow'; ctx.rotate(Math.atan2(p.ty - p.sy, p.tx - p.sx)); ctx.fillStyle = ice ? '#a8ecff' : '#e8d8b0'; ctx.fillRect(-12,-2,20,4); ctx.strokeRect(-12,-2,20,4); ctx.fillStyle = ice ? '#ffffff' : '#b8c4d0'; ctx.beginPath(); ctx.moveTo(8,-5); ctx.lineTo(15,0); ctx.lineTo(8,5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   else if (p.kind === 'spell'){ ctx.rotate(p.t*10); ctx.fillStyle='rgba(200,150,255,.45)'; ctx.fillRect(-9,-9,18,18); ctx.fillStyle='#b070f0'; ctx.fillRect(-5,-5,10,10); ctx.strokeRect(-5,-5,10,10); ctx.fillStyle='#f4e0ff'; ctx.fillRect(-3,-3,3,3); }
   else if (p.kind === 'acorn'){ ctx.rotate(p.t*12); ctx.fillStyle='#c88a4a'; ctx.beginPath(); ctx.ellipse(0,2,4.5,5.5,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#7a5030'; ctx.beginPath(); ctx.ellipse(0,-2.5,5.5,3,0,Math.PI,0); ctx.fill(); ctx.stroke(); }
   else if (p.kind === 'coin'){ ctx.scale(Math.abs(Math.cos(p.t*14))+0.2,1); ctx.fillStyle='#ffd84a'; ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff3b0'; ctx.fillRect(-1,-3,2,6); }
@@ -1244,6 +1344,15 @@ function drawFx(f, camX, overlay){
       const hgt = Math.sin(Math.min(1,k*2.5)*Math.PI/2) * 70;
       for (let i=0;i<7;i++){ const xx = x - f.r + i*(f.r*2/6); const hh = hgt*(0.6+((i*7)%5)/10);
         ctx.fillStyle = '#4e8a2e'; ctx.strokeStyle = ART.OL; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xx-8, GROUND+6); ctx.lineTo(xx, GROUND+6-hh); ctx.lineTo(xx+8, GROUND+6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      break; }
+    case 'icefx': {   // 얼음 기둥
+      ctx.globalAlpha = 1 - Math.max(0,k-0.5)*2;
+      const hgt = Math.sin(Math.min(1,k*2.5)*Math.PI/2) * 60;
+      for (let i=0;i<5;i++){ const xx = x - f.r + i*(f.r*2/4); const hh = hgt*(0.6+((i*3)%4)/8);
+        ctx.fillStyle = i % 2 ? '#a8ecff' : '#dff8ff'; ctx.strokeStyle = ART.OL; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xx-9, GROUND+6); ctx.lineTo(xx-3, GROUND+6-hh); ctx.lineTo(xx+3, GROUND+6-hh); ctx.lineTo(xx+9, GROUND+6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      break; }
+    case 'tongue': {   // 개굴 선장의 혀
+      ctx.strokeStyle = '#ff7a9a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, f.y); ctx.lineTo(Math.round(f.x2 - camX), f.y + 10); ctx.stroke();
       break; }
   }
   ctx.restore();
@@ -1422,6 +1531,7 @@ function drawEnding(){
 const DISHES = {
   soup:   { name:'감자 호박 수프', round:'예선', result:'예선 통과!', ing:['potato','pumpkin','carrot'], soup:'#ffb84a', bg:['#ff6a3a','#ffb84a'] },
   gratin: { name:'콘 치즈 그라탕', round:'본선', result:'본선 통과!', ing:['corn','onion','potato'],   soup:'#ffd860', bg:['#e8502a','#ffd860'] },
+  kimbap: { name:'무지개 채소 김밥', round:'8강', result:'8강 통과!', ing:['spinach','cucumber','carrot'], soup:'#fbf6ea', bg:['#2e8a5a','#ffe07a'] },
 };
 let COOK = null;
 const DSPR = {};
@@ -1760,7 +1870,7 @@ window.addEventListener('keydown', e => {
   if (k === 'arrowleft' || k === 'a'){ keys.left = true; e.preventDefault(); }
   else if (k === 'arrowright' || k === 'd'){ keys.right = true; e.preventDefault(); }
   if (e.repeat || mode !== 'battle') return;
-  if (k >= '1' && k <= '6') spawnAlly(UNIT_ORDER[+k-1]);
+  if (k >= '1' && k <= '6' && G && G.party) spawnAlly(G.party[+k-1]);
   else if (k === 'q') useWater();
   else if (k === 'w') useCompost();
   else if (k === 'e') upgradeSun();
@@ -1833,7 +1943,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // 테스트용 훅
-window.__bori = { showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
+window.__bori = { startCook: (k) => startCook(k, () => {}), showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
 (document.fonts && document.fonts.load ? document.fonts.load(`20px "Jua"`).catch(()=>{}) : Promise.resolve()).finally(() => {});
 toTitle();
 requestAnimationFrame(loop);
