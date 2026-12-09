@@ -2284,13 +2284,13 @@ const S1 = [
     body:'보리 발밑의 <b>노란 바닥</b> 안에 있는 친구는<br>공격력이 <b>1.4배</b>가 돼요!<br>보리는 친구들 곁에 두는 게 좋아요.' },
   { when: () => G.enemies.some(e => !e.hidden && e.x < G.camX + W - 40), title:'해충 등장!', target: () => { const e = G.enemies.find(e => !e.hidden && e.x < G.camX + W - 40); return e ? worldRect(e.x - 34, e.y - 70, 68, 76) : null; },
     body:'채소 친구들은 알아서 앞으로 가서 싸워요.<br>계속 불러서 줄을 세워 주세요.<br>카드 오른쪽 아래 <b>×숫자</b>는 지금 살아 있는 수예요.' },
-  { when: () => G.sun >= unitCost('carrot'), title:'당근 창병', target: TG.card(1), wait: () => G.allies.some(a => a.kind === 'carrot'),
-    body:'<b>당근 창병</b>은 긴 창으로<br>앞 친구 너머의 적을 찔러요. 불러 보세요!' },
-  { when: () => G.time - G.coachT >= 5, title:'스킬 두 가지', target: TG.skills,
+  { when: () => G.time - G.coachT >= 5, title:'당근 창병', target: TG.card(1), wait: () => G.allies.some(a => a.kind === 'carrot'),
+    body:'<b>당근 창병</b>은 긴 창으로<br>앞 친구 너머의 적을 찔러요.<br>햇빛이 <b>30</b> 모이면 불러 보세요!' },
+  { when: () => G.time - G.coachT >= 4, title:'스킬 두 가지', target: TG.skills,
     body:'<b>회복</b>: 보리 주변 친구들의 체력을 채워요.<br><b>폭탄</b>: 보리 앞쪽으로 퇴비 폭탄을 던져 적 무리를 날려요.<br>둘 다 햇빛을 쓰고, 쓰고 나면 잠시 기다려야 해요.' },
-  { when: () => G.time - G.coachT >= 8 || G.sun >= 85, title:'햇빛+', target: TG.sunBtn,
+  { when: () => G.time - G.coachT >= 5 || G.sun >= 85, title:'햇빛+', target: TG.sunBtn,
     body:'햇빛이 넉넉할 때 <b>햇빛+</b>를 누르면<br>햇빛이 더 빨리 차요.<br>단계가 오를수록 비싸지니 타이밍을 골라요.' },
-  { when: () => G.time - G.coachT >= 6, title:'이제 둥지로!', target: TG.nestHud,
+  { when: () => G.time - G.coachT >= 3, title:'이제 둥지로!', target: TG.nestHud,
     body:'친구들을 계속 불러 잡초 둥지까지 밀고 가요.<br><b>빨리 깰수록 별을 많이</b> 받아요.<br>★★★를 처음 받으면 강화용 <b>씨앗</b>이 생겨요!' },
 ];
 function coachTick(){
@@ -2331,7 +2331,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // 테스트용 훅
-window.__bori = { iconCanvas, startCook: (k) => startCook(k, () => {}), showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), keys };
+window.__bori = { iconCanvas, startCook: (k) => startCook(k, () => {}), showTipFor: el => { const f = el.__tipFn; if (f) showTip(el, f()); }, hideTip, sprite, toShop, startCook, cookAt:(t)=>{ if (COOK){ COOK.fixed = true; COOK.rt = t; renderCook(0); } }, step:(n,dt=1/30)=>{ for(let i=0;i<n && G && G.state==='play';i++) update(dt); }, get G(){ return G; }, startBattle, spawnAlly, spawnEnemy:(k)=>spawnEnemy(k), toMap, toShop, startTalk, SAVE:()=>SAVE, setSave:(s)=>{ SAVE=s; persist(); }, summonBoss:()=>summonBoss(), goStage, keys };
 (document.fonts && document.fonts.load ? document.fonts.load(`20px "Jua"`).catch(()=>{}) : Promise.resolve()).finally(() => {});
 toTitle();
 requestAnimationFrame(loop);
